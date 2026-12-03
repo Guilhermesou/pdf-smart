@@ -438,7 +438,7 @@ body {
 .dark .settings-sheet .setting label {
   color: var(--foreground);
 }
-.dark .settings-sheet .setting span {
+.dark .settings-sheet .setting > div > span {
   color: var(--muted-foreground);
 }
 .dark .settings-sheet .ocr-note {
@@ -1082,7 +1082,7 @@ footer span {
   font-weight: 550;
   display: block;
 }
-.setting span {
+.setting > div > span {
   display: block;
   font-size: 11px;
   color: #7c897f;
@@ -1256,7 +1256,7 @@ footer,
 .grid-caption,
 .page-bottom > span,
 .verdict,
-.setting span,
+.setting > div > span,
 .inspector .ocr-note,
 .results-heading span,
 .inspector .review-note,
@@ -1449,7 +1449,7 @@ footer,
   background: var(--card);
   color: var(--foreground);
 }
-.settings-sheet .setting span {
+.settings-sheet .setting > div > span {
   font-size: 13px;
   line-height: 1.6;
   margin-top: 6px;
