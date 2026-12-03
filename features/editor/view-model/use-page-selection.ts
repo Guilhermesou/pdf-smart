@@ -1,19 +1,23 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   paritySelection,
   parsePageSelection,
   formatPageSelection,
+  rangeBetween,
 } from '@/lib/pdf/selection';
+import { searchPages, type SearchMatch } from '@/lib/pdf/search';
 import type { PageItem } from '@/lib/pdf/types';
 import type { Notify } from './notice';
+
+/** Which pages the grid lists: all of them, analysis suggestions or search results. */
+export type PageView = 'all' | 'suggestions' | 'results';
 
 export type PageSelectionProps = {
   pages: PageItem[];
   selected: Set<string>;
   setSelected: React.Dispatch<React.SetStateAction<Set<string>>>;
   candidates: PageItem[];
-  shown: PageItem[];
   notify: Notify;
 };
 
@@ -22,13 +26,61 @@ export function usePageSelection({
   selected,
   setSelected,
   candidates,
-  shown,
   notify,
 }: PageSelectionProps) {
   const [range, setRange] = useState('');
   const [rangeError, setRangeError] = useState('');
-  const [filter, setFilter] = useState(false);
+  const [view, setView] = useState<PageView>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  /** The submitted query; results follow page edits while it stays set. */
+  const [searchQuery, setSearchQuery] = useState('');
+  /** Last page clicked without Shift: one end of a Shift+click range. */
+  const anchor = useRef<string | null>(null);
+
+  const searchResults = useMemo(
+    () => searchPages(pages, searchQuery),
+    [pages, searchQuery],
+  );
+  const searchMatches = useMemo(
+    () => new Map<string, SearchMatch>(searchResults.map((m) => [m.id, m])),
+    [searchResults],
+  );
+
+  const shown =
+    view === 'suggestions'
+      ? candidates
+      : view === 'results'
+        ? pages.filter((page) => searchMatches.has(page.id))
+        : pages;
+
+  const filter = view === 'suggestions';
+  const setFilter = (on: boolean) => setView(on ? 'suggestions' : 'all');
+
+  /**
+   * Plain click toggles one page. Shift+click gives every page between the last
+   * clicked one and this one the state this page is switching to, in the order
+   * shown on screen.
+   */
+  const toggle = (id: string, extend = false) => {
+    const from = anchor.current;
+    anchor.current = id;
+    setSelected((current) => {
+      const next = new Set(current);
+      const select = !current.has(id);
+      const ids = extend
+        ? rangeBetween(
+            shown.map((page) => page.id),
+            from,
+            id,
+          )
+        : [id];
+      for (const pageId of ids) {
+        if (select) next.add(pageId);
+        else next.delete(pageId);
+      }
+      return next;
+    });
+  };
 
   const selectParity = (parity: 'odd' | 'even') => {
     const nums = paritySelection(pages.length, parity);
@@ -61,25 +113,45 @@ export function usePageSelection({
 
   const selectSuggestions = () => {
     setSelected(new Set(candidates.map((page) => page.id)));
-    setFilter(true);
+    setView('suggestions');
   };
 
   const selectVisible = (checked: boolean) =>
     setSelected(checked ? new Set(shown.map((page) => page.id)) : new Set());
 
+  /** Lists the pages containing the term; the selection is left as it is. */
   const searchInPages = (term: string) => {
-    const query = term.trim().toLowerCase();
+    const query = term.trim();
     setSearchTerm(term);
-    if (!query) return;
-    const matches = pages.filter((p) => p.text.toLowerCase().includes(query));
-    if (matches.length) {
-      setSelected(new Set(matches.map((p) => p.id)));
+    if (!query) {
+      clearSearch();
+      return;
+    }
+    setSearchQuery(query);
+    const found = searchPages(pages, query);
+    if (found.length) {
+      const total = found.reduce((sum, m) => sum + m.count, 0);
+      setView('results');
       notify(
-        `${matches.length} páginas encontradas contendo “${term.trim()}”.`,
+        `“${query}” aparece ${total} ${total === 1 ? 'vez' : 'vezes'} em ${found.length} ${found.length === 1 ? 'página' : 'páginas'}.`,
       );
     } else {
-      notify(`Nenhuma página contém o texto “${term.trim()}”.`);
+      setView((current) => (current === 'results' ? 'all' : current));
+      notify(
+        `Nenhuma página contém “${query}”. Páginas digitalizadas só têm texto depois da análise com OCR.`,
+      );
     }
+  };
+
+  const clearSearch = () => {
+    setSearchTerm('');
+    setSearchQuery('');
+    setView((current) => (current === 'results' ? 'all' : current));
+  };
+
+  const selectSearchResults = () => {
+    setSelected(new Set(searchResults.map((m) => m.id)));
+    notify(`${searchResults.length} páginas com “${searchQuery}” selecionadas.`);
   };
 
   return {
@@ -87,11 +159,20 @@ export function usePageSelection({
     setRange,
     rangeError,
     setRangeError,
+    view,
+    setView,
     filter,
     setFilter,
+    shown,
+    toggle,
     searchTerm,
     setSearchTerm,
+    searchQuery,
+    searchResults,
+    searchMatches,
     searchInPages,
+    clearSearch,
+    selectSearchResults,
     applyRange,
     selectParity,
     invertSelection,

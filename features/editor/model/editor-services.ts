@@ -47,6 +47,7 @@ export interface EditorServices {
     pages: PageItem[],
     progress: (message: string) => void,
     cancelled: () => boolean,
+    settings?: { width: number; quality: number },
   ): Promise<Uint8Array>;
   renderPage(
     this: void,

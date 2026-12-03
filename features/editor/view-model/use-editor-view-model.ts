@@ -114,12 +114,11 @@ export function useEditorViewModel(services: EditorServices) {
     selected,
     setSelected,
     candidates,
-    shown: pages, // updated dynamically below
     notify,
   });
 
-  const { filter, setFilter, setRange, setRangeError } = selection;
-  const shown = filter ? candidates : pages;
+  const { filter, setFilter, setRange, setRangeError, shown, toggle } =
+    selection;
 
   const exportActions = useDocumentExport({
     pages,
@@ -138,7 +137,7 @@ export function useEditorViewModel(services: EditorServices) {
     setAnalysisProgress,
   });
 
-  const { setToolDialog, setRasterAccepted } = exportActions;
+  const { setToolDialog, setRasterAccepted, setWholeDocument } = exportActions;
 
   const analyzedCount = pages.filter((p) => p.verdict).length;
   const selectedNumbers = pages.flatMap((p, i) =>
@@ -164,14 +163,6 @@ export function useEditorViewModel(services: EditorServices) {
     setAnalysisProgress(null);
     setFilter(false);
   }
-
-  const toggle = (id: string) =>
-    setSelected((s) => {
-      const n = new Set(s);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
 
   /** Several files go through the merge-order list first; one file opens at once. */
   function openFiles(files: FileList | File[] | null) {
@@ -278,11 +269,13 @@ export function useEditorViewModel(services: EditorServices) {
     setFilter(false);
     setRange('');
     setRangeError('');
+    selection.clearSearch();
     setAnalysisProgress(null);
     setName('documento');
     setDragOver(false);
     setToolDialog(null);
     setRasterAccepted(false);
+    setWholeDocument(false);
     setClearOpen(false);
     resetCancel();
     drag.current = null;
@@ -325,7 +318,7 @@ export function useEditorViewModel(services: EditorServices) {
     update(duplicatePages(pages, selected, () => crypto.randomUUID()));
   const reversePages = () => update([...pages].reverse());
 
-  const reviewPages = filter ? candidates : pages;
+  const reviewPages = shown;
   const reviewIndex = reviewPages.findIndex((p) => p.id === previewPageId);
 
   function navigatePreview(offset: number) {
@@ -401,6 +394,13 @@ export function useEditorViewModel(services: EditorServices) {
     setClearOpen,
     toolDialog: exportActions.toolDialog,
     setToolDialog: exportActions.setToolDialog,
+    openTool: exportActions.openTool,
+    wholeDocument: exportActions.wholeDocument,
+    setWholeDocument: exportActions.setWholeDocument,
+    onSelection: exportActions.onSelection,
+    targetCount: exportActions.targetCount,
+    compressionLevel: exportActions.compressionLevel,
+    setCompressionLevel: exportActions.setCompressionLevel,
     splitEvery: exportActions.splitEvery,
     setSplitEvery: exportActions.setSplitEvery,
     rasterAccepted: exportActions.rasterAccepted,
@@ -427,9 +427,16 @@ export function useEditorViewModel(services: EditorServices) {
     setRangeError: selection.setRangeError,
     filter: selection.filter,
     setFilter: selection.setFilter,
+    view: selection.view,
+    setView: selection.setView,
     searchTerm: selection.searchTerm,
     setSearchTerm: selection.setSearchTerm,
+    searchQuery: selection.searchQuery,
+    searchResults: selection.searchResults,
+    searchMatches: selection.searchMatches,
     searchInPages: selection.searchInPages,
+    clearSearch: selection.clearSearch,
+    selectSearchResults: selection.selectSearchResults,
     dragOver,
     setDragOver,
     name,

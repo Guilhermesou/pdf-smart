@@ -54,6 +54,16 @@ export function useEditorKeyboard({
       const isMac = navigator.platform.toUpperCase().includes('MAC');
       const modKey = isMac ? e.metaKey : e.ctrlKey;
 
+      if (modKey && (e.key === 'f' || e.key === 'F')) {
+        const search = document.getElementById('page-search');
+        if (search instanceof HTMLInputElement && !search.disabled) {
+          e.preventDefault();
+          search.focus();
+          search.select();
+        }
+        return;
+      }
+
       if (modKey && (e.key === 'z' || e.key === 'Z')) {
         if (isInput) return;
         e.preventDefault();

@@ -43,3 +43,20 @@ export function paritySelection(
     (n) => n % 2 === (parity === 'odd' ? 1 : 0),
   );
 }
+
+/**
+ * Ids from `anchor` to `target` inclusive, in list order (either direction).
+ * Falls back to just `target` when the anchor isn't in the list anymore.
+ */
+export function rangeBetween(
+  ids: readonly string[],
+  anchor: string | null,
+  target: string,
+): string[] {
+  const end = ids.indexOf(target);
+  if (end < 0) return [];
+  const start = anchor === null ? -1 : ids.indexOf(anchor);
+  if (start < 0) return [target];
+  const [from, to] = start <= end ? [start, end] : [end, start];
+  return ids.slice(from, to + 1);
+}

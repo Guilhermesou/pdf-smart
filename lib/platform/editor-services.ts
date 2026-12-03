@@ -8,7 +8,7 @@ export function createBrowserEditorServices(): EditorServices {
   const session = createPdfSession();
   return {
     ...session,
-    compressPages: (pages, progress, cancelled) =>
+    compressPages: (pages, progress, cancelled, settings) =>
       session.run(() =>
         compressPages(
           pages,
@@ -17,6 +17,7 @@ export function createBrowserEditorServices(): EditorServices {
           },
           cancelled,
           session,
+          settings,
         ),
       ),
     saveBytes: (bytes, filename) => {

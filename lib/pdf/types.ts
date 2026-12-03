@@ -7,6 +7,8 @@ export type PageItem = {
   rotation: number;
   thumb: string;
   text: string;
+  /** Text read by OCR during analysis, kept apart from the native text layer. */
+  ocrText?: string;
   ink: number;
   interiorInk?: number;
   verdict?: Verdict;

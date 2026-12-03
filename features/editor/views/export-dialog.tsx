@@ -8,6 +8,10 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ScanLine } from 'lucide-react';
+import {
+  COMPRESSION_LEVELS,
+  COMPRESSION_ORDER,
+} from '@/lib/pdf/compression-levels';
 import { BusyButton } from './busy-button';
 import type { EditorViewModel } from '../view-model/use-editor-view-model';
 type Props = {
@@ -29,6 +33,12 @@ type Props = {
     | 'splitPdfEvery'
     | 'splitByBlankSeparators'
     | 'compressPdf'
+    | 'wholeDocument'
+    | 'setWholeDocument'
+    | 'onSelection'
+    | 'targetCount'
+    | 'compressionLevel'
+    | 'setCompressionLevel'
   >;
 };
 export function ExportDialog({ model }: Props) {
@@ -49,13 +59,45 @@ export function ExportDialog({ model }: Props) {
     splitPdfEvery,
     splitByBlankSeparators,
     compressPdf,
+    wholeDocument,
+    setWholeDocument,
+    onSelection,
+    targetCount,
+    compressionLevel,
+    setCompressionLevel,
   } = model;
 
   const detectedBlanksCount = pages.filter(
     (p) =>
-      p.verdict?.kind === 'blank' ||
-      (p.ink === 0 && !p.text && p.source !== null),
+      (!onSelection || selected.has(p.id)) &&
+      (p.verdict?.kind === 'blank' ||
+        (p.ink === 0 && !p.text && p.source !== null)),
   ).length;
+  const level = COMPRESSION_LEVELS[compressionLevel];
+  /** Only offered when there is a selection; without one, tools use the whole document. */
+  const scopePicker = selected.size > 0 && (
+    <div className="scope-picker" role="radiogroup" aria-label="Aplicar a">
+      <span>Aplicar a</span>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!wholeDocument}
+        disabled={!!busy}
+        onClick={() => setWholeDocument(false)}
+      >
+        Selecionadas ({selected.size})
+      </button>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={wholeDocument}
+        disabled={!!busy}
+        onClick={() => setWholeDocument(true)}
+      >
+        Documento inteiro ({pages.length})
+      </button>
+    </div>
+  );
   return (
     <>
       {' '}
@@ -74,7 +116,7 @@ export function ExportDialog({ model }: Props) {
           <DialogDescription>
             {toolDialog === 'split'
               ? 'Exporte a seleção e o restante em arquivos separados. O documento aberto permanece intacto.'
-              : 'Reduz imagens para 1200 px de largura com JPEG. O tamanho final depende do documento.'}
+              : `Converte as páginas em imagens JPEG de ${level.width} px de largura. O tamanho final depende do documento.`}
           </DialogDescription>
           {toolDialog === 'split' ? (
             <>
@@ -100,6 +142,7 @@ export function ExportDialog({ model }: Props) {
               >
                 Baixar restantes
               </BusyButton>
+              {scopePicker}
               <div className="split-every">
                 <label htmlFor="split-every-pages">
                   Dividir a cada
@@ -110,7 +153,7 @@ export function ExportDialog({ model }: Props) {
                     step="1"
                     inputMode="numeric"
                     value={splitEvery}
-                    disabled={!!busy || !pages.length}
+                    disabled={!!busy || !targetCount}
                     onChange={(event) => setSplitEvery(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key === 'Enter') void splitPdfEvery();
@@ -121,19 +164,19 @@ export function ExportDialog({ model }: Props) {
                 </label>
                 <BusyButton
                   className="secondary"
-                  disabled={!!busy || !pages.length || !splitEvery}
+                  disabled={!!busy || !targetCount || !splitEvery}
                   loading={action === 'split-every'}
                   loadingLabel="Gerando…"
                   onClick={() => void splitPdfEvery()}
                 >
-                  Baixar partes
+                  Baixar partes{onSelection ? ' da seleção' : ''}
                 </BusyButton>
               </div>
               <div className="split-every">
                 <BusyButton
                   className="secondary"
                   style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}
-                  disabled={!!busy || !pages.length}
+                  disabled={!!busy || !targetCount}
                   loading={action === 'split-blank'}
                   loadingLabel="Separando documentos…"
                   onClick={() => void splitByBlankSeparators()}
@@ -143,9 +186,9 @@ export function ExportDialog({ model }: Props) {
                 </BusyButton>
               </div>
               <p className="tool-hint">
-                Use os botões de pares/ímpares ou informe um intervalo no editor
-                antes de dividir. Para partes iguais, escolha quantas páginas
-                cada arquivo deve ter.
+                {onSelection
+                  ? `“Dividir a cada” e “Separar por folhas em branco” usam só as ${targetCount} páginas selecionadas, na ordem atual.`
+                  : 'Use os botões de pares/ímpares, Shift+clique ou um intervalo no editor para escolher páginas antes de dividir. Para partes iguais, escolha quantas páginas cada arquivo deve ter.'}
               </p>
             </>
           ) : (
@@ -155,6 +198,29 @@ export function ExportDialog({ model }: Props) {
                 ser pesquisáveis ou selecionáveis, e links e formulários são
                 removidos. É indicada para digitalizações.
               </p>
+              {scopePicker}
+              <fieldset className="compression-levels" disabled={!!busy}>
+                <legend>Nível de compressão</legend>
+                {COMPRESSION_ORDER.map((key) => (
+                  <label
+                    key={key}
+                    aria-label={`${COMPRESSION_LEVELS[key].label}: ${COMPRESSION_LEVELS[key].description}`}
+                    className={compressionLevel === key ? 'active' : ''}
+                  >
+                    <input
+                      type="radio"
+                      name="compression-level"
+                      value={key}
+                      checked={compressionLevel === key}
+                      onChange={() => setCompressionLevel(key)}
+                    />
+                    <span>
+                      <strong>{COMPRESSION_LEVELS[key].label}</strong>
+                      <small>{COMPRESSION_LEVELS[key].description}</small>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
               <label className="check-label">
                 <Checkbox
                   checked={rasterAccepted}
@@ -170,7 +236,8 @@ export function ExportDialog({ model }: Props) {
                 loadingLabel="Comprimindo…"
                 onClick={() => void compressPdf()}
               >
-                Comprimir e baixar
+                Comprimir e baixar{' '}
+                {onSelection ? `${targetCount} selecionadas` : ''}
               </BusyButton>
             </>
           )}

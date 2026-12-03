@@ -99,6 +99,7 @@ export async function analyzePages(
       const cached = (options.bypassCache ? undefined : cache.get(key)) ?? {};
       let reused = false;
       let text = p.text,
+        ocrText = p.ocrText,
         confidence = 100;
       // Searchable scans can contain an OCR layer describing bleed-through.
       // Inspect rendered evidence before applying the extracted-text OCR gate.
@@ -190,6 +191,7 @@ export async function analyzePages(
           if ('scan' in recognized) scanMetrics = recognized.scan;
           const nativeText = withoutPageNumbers(p.text);
           text = nativeText ? nativeText + '\n' + data.text : data.text;
+          ocrText = data.text.trim() || undefined;
           ocrStatus = 'done';
           confidence = data.confidence;
         } catch {
@@ -202,6 +204,7 @@ export async function analyzePages(
       if (reused) cachedPages++;
       const last = {
         ...p,
+        ocrText,
         verdict: evaluatePage(p, {
           text,
           ink,

@@ -7,7 +7,8 @@ export type EditorAction =
   | 'split-selected'
   | 'split-rest'
   | 'split-every'
-  | 'split-blank';
+  | 'split-blank'
+  | 'export-selected';
 
 /** A synchronous gate prevents repeated clicks before React commits busy state. */
 export function useEditorOperation() {

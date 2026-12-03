@@ -1,6 +1,7 @@
 import { requestWorker } from './worker-client';
 import { canvasBlob, yieldTask, withAbort } from './runtime';
 import type { PageItem } from './types';
+import { COMPRESSION_LEVELS, type CompressionSettings } from './compression-levels';
 
 /** One acknowledged page at a time prevents a backlog of full-resolution images. */
 export async function compressPages(
@@ -12,6 +13,7 @@ export async function compressPages(
     pageSize: (page: PageItem) => Promise<[number, number]>;
     signal: AbortSignal;
   },
+  settings: Pick<CompressionSettings, 'width' | 'quality'> = COMPRESSION_LEVELS.balanced,
 ) {
   const worker = new Worker(new URL('./compress.worker.ts', import.meta.url), {
     type: 'module',
@@ -36,11 +38,11 @@ export async function compressPages(
     for (const [index, page] of pages.entries()) {
       checkCancelled();
       onProgress(`Comprimindo página ${index + 1}/${pages.length}`);
-      const canvas = await renderer.renderPage(page, 1200);
+      const canvas = await renderer.renderPage(page, settings.width);
       try {
         const jpeg = await (
           await withAbort(
-            canvasBlob(canvas, 'image/jpeg', 0.65),
+            canvasBlob(canvas, 'image/jpeg', settings.quality),
             renderer.signal,
           )
         ).arrayBuffer();

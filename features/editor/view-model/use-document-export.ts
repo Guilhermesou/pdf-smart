@@ -6,6 +6,10 @@ import {
   describeError,
 } from '@/lib/pdf/runtime';
 import type { PageItem } from '@/lib/pdf/types';
+import {
+  COMPRESSION_LEVELS,
+  type CompressionLevel,
+} from '@/lib/pdf/compression-levels';
 import type { EditorServices, SaveOutcome } from '../model/editor-services';
 import type { Notify } from './notice';
 import type { EditorAction } from './use-editor-operation';
@@ -61,6 +65,22 @@ export function useDocumentExport({
   const [watermarkColor, setWatermarkColor] = useState<'gray' | 'red'>('gray');
   const [watermarkOpacity, setWatermarkOpacity] = useState(0.18);
   const [normalizeA4Enabled, setNormalizeA4Enabled] = useState(false);
+  const [compressionLevel, setCompressionLevel] =
+    useState<CompressionLevel>('balanced');
+  /** Split and compress act on the selection when there is one, unless the user picks the whole document. */
+  const [wholeDocument, setWholeDocument] = useState(false);
+
+  const selectedPages = pages.filter((p) => selected.has(p.id));
+  const onSelection = selected.size > 0 && !wholeDocument;
+  /** Pages the split/compress tools work on, and the file name suffix that says so. */
+  const target = onSelection ? selectedPages : pages;
+  const targetSuffix = onSelection ? '-selecionadas' : '';
+
+  const openTool = (tool: 'split' | 'compress' | null) => {
+    setWholeDocument(false);
+    if (tool === 'compress') setRasterAccepted(false);
+    setToolDialog(tool);
+  };
 
   async function splitPdf(rest: boolean) {
     if (locked.current) return;
@@ -111,15 +131,17 @@ export function useDocumentExport({
     try {
       await paintBeforeWork();
       let skipped = 0;
-      const partCount = Math.ceil(pages.length / every);
+      const source = target;
+      const prefix = `${name}${targetSuffix}`;
+      const partCount = Math.ceil(source.length / every);
       await exportPdfParts(
-        pages,
+        source,
         every,
         async (bytes, part) => {
           setBusy(`Salvando parte ${part}/${partCount}…`);
           const saved = await saveBytes(
             bytes,
-            `${name}-parte-${String(part).padStart(3, '0')}.pdf`,
+            `${prefix}-parte-${String(part).padStart(3, '0')}.pdf`,
           );
           if (saved.status === 'cancelled') skipped++;
         },
@@ -127,7 +149,7 @@ export function useDocumentExport({
           setBusy(`Parte ${part}/${partCount} · ${exportMessage(progress)}`),
       );
       notify(
-        `${pages.length} páginas divididas em ${partCount} ${partCount === 1 ? 'arquivo' : 'arquivos'}.` +
+        `${source.length} páginas divididas em ${partCount} ${partCount === 1 ? 'arquivo' : 'arquivos'}.` +
           (skipped ? ` ${skipped} não foram salvos (cancelado).` : ''),
         skipped === partCount ? 'info' : 'success',
       );
@@ -140,8 +162,10 @@ export function useDocumentExport({
 
   async function splitByBlankSeparators() {
     if (locked.current) return;
+    const source = target;
+    const prefix = `${name}${targetSuffix}`;
     const blankIndices = new Set<number>();
-    pages.forEach((p, idx) => {
+    source.forEach((p, idx) => {
       if (
         p.verdict?.kind === 'blank' ||
         (p.ink === 0 && !p.text && p.source !== null)
@@ -168,14 +192,14 @@ export function useDocumentExport({
       const parts: PageItem[][] = [];
       let currentPart: PageItem[] = [];
 
-      for (let i = 0; i < pages.length; i++) {
+      for (let i = 0; i < source.length; i++) {
         if (blankIndices.has(i)) {
           if (currentPart.length > 0) {
             parts.push(currentPart);
             currentPart = [];
           }
         } else {
-          currentPart.push(pages[i]);
+          currentPart.push(source[i]);
         }
       }
       if (currentPart.length > 0) {
@@ -184,7 +208,9 @@ export function useDocumentExport({
 
       if (!parts.length) {
         throw new Error(
-          'Todas as páginas do documento foram identificadas como em branco.',
+          onSelection
+            ? 'Todas as páginas selecionadas foram identificadas como em branco.'
+            : 'Todas as páginas do documento foram identificadas como em branco.',
         );
       }
 
@@ -197,12 +223,12 @@ export function useDocumentExport({
         setBusy(`Salvando documento ${partNum}/${parts.length}…`);
         await saveBytes(
           bytes,
-          `${name}-documento-${String(partNum).padStart(2, '0')}.pdf`,
+          `${prefix}-documento-${String(partNum).padStart(2, '0')}.pdf`,
         );
       }
 
       notify(
-        `${pages.length} páginas divididas em ${parts.length} documentos (removidas ${blankIndices.size} folhas em branco).`,
+        `${source.length} páginas divididas em ${parts.length} documentos (removidas ${blankIndices.size} folhas em branco).`,
         'success',
       );
       setToolDialog(null);
@@ -219,14 +245,19 @@ export function useDocumentExport({
     setAnalysisProgress(null);
     try {
       await paintBeforeWork();
-      const bytes = await compressPages(pages, setBusy, () => cancel.current);
-      const baseline = await exportPdf(pages, (p) => setBusy(exportMessage(p)));
+      const source = target;
+      const { width, quality } = COMPRESSION_LEVELS[compressionLevel];
+      const bytes = await compressPages(source, setBusy, () => cancel.current, {
+        width,
+        quality,
+      });
+      const baseline = await exportPdf(source, (p) => setBusy(exportMessage(p)));
       if (cancel.current) throw new Error('Compressão cancelada.');
       const smaller = bytes.length < baseline.length;
       setBusy('Salvando PDF…');
       const saved = await saveBytes(
         smaller ? bytes : baseline,
-        `${name}-${smaller ? 'comprimido' : 'otimizado'}.pdf`,
+        `${name}${targetSuffix}-${smaller ? 'comprimido' : 'otimizado'}.pdf`,
       );
       if (saved.status === 'cancelled') {
         notify('Salvamento cancelado.');
@@ -247,9 +278,18 @@ export function useDocumentExport({
     }
   }
 
-  async function download() {
-    if (locked.current || !pages.length) return;
-    if (!beginOperation('export', 'Gerando seu PDF…')) return;
+  /** Exports the selected pages when `onlySelected`, otherwise the whole document. */
+  async function download(onlySelected = false) {
+    const source = onlySelected ? selectedPages : pages;
+    if (locked.current || !source.length) return;
+    if (
+      !beginOperation(
+        'export',
+        'Gerando seu PDF…',
+        onlySelected ? 'export-selected' : 'export',
+      )
+    )
+      return;
     setAnalysisProgress(null);
     try {
       await paintBeforeWork();
@@ -270,7 +310,7 @@ export function useDocumentExport({
             }
           : undefined;
       const bytes = await exportPdf(
-        pages,
+        source,
         (p) => setBusy(exportMessage(p)),
         undefined,
         numbering,
@@ -278,11 +318,14 @@ export function useDocumentExport({
         normalizeA4Enabled,
       );
       setBusy('Salvando PDF…');
-      const saved = await saveBytes(bytes, `${name}-editado.pdf`);
+      const saved = await saveBytes(
+        bytes,
+        `${name}-${onlySelected ? 'selecionadas' : 'editado'}.pdf`,
+      );
       if (saved.status === 'cancelled') notify('Exportação cancelada.');
       else
         notify(
-          `PDF exportado com ${pages.length} páginas.${savedTo(saved)}`,
+          `PDF exportado com ${source.length} ${onlySelected ? 'páginas selecionadas' : 'páginas'}.${savedTo(saved)}`,
           'success',
         );
     } catch (e) {
@@ -295,6 +338,13 @@ export function useDocumentExport({
   return {
     toolDialog,
     setToolDialog,
+    openTool,
+    wholeDocument,
+    setWholeDocument,
+    onSelection,
+    targetCount: target.length,
+    compressionLevel,
+    setCompressionLevel,
     splitEvery,
     setSplitEvery,
     rasterAccepted,

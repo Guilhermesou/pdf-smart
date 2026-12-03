@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FileStack,
   Settings2,
@@ -25,6 +25,7 @@ import {
   X,
   Sun,
   Moon,
+  Search,
 } from 'lucide-react';
 import { version } from '@/package.json';
 import { VirtualPageGrid } from '@/components/virtual-page-grid';
@@ -130,17 +131,22 @@ export function EditorView({ model }: { model: EditorViewModel }) {
     setSettingsOpen,
     clearOpen,
     setClearOpen,
-    setToolDialog,
-    setRasterAccepted,
+    openTool,
     range,
     setRange,
     rangeError,
     setRangeError,
     filter,
-    setFilter,
+    view,
+    setView,
     searchTerm,
     setSearchTerm,
+    searchQuery,
+    searchResults,
+    searchMatches,
     searchInPages,
+    clearSearch,
+    selectSearchResults,
     dragOver,
     setDragOver,
     name,
@@ -170,6 +176,8 @@ export function EditorView({ model }: { model: EditorViewModel }) {
   } = model;
   const importing = operation === 'import';
   const analyzing = operation === 'analysis';
+  /** Whether Shift was held for the checkbox click being handled. */
+  const extendSelection = useRef(false);
 
   const onThumbnailLoaded = useCallback(
     (id: string, thumb: string, ink: number, interiorInk?: number) => {
@@ -245,15 +253,38 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                 {busy}
               </span>
             )}
+            {selected.size > 0 && (
+              <BusyButton
+                className="secondary"
+                disabled={!!busy}
+                loading={action === 'export'}
+                loadingLabel="Exportando…"
+                onClick={() => void download(false)}
+                title="Exportar o documento inteiro"
+              >
+                Exportar tudo{' '}
+                <span className="button-count">{pages.length}</span>
+              </BusyButton>
+            )}
             <BusyButton
               className="primary"
               disabled={!!busy}
-              loading={action === 'export'}
+              loading={
+                action === (selected.size ? 'export-selected' : 'export')
+              }
               loadingLabel="Exportando…"
-              onClick={download}
+              onClick={() => void download(selected.size > 0)}
+              title={
+                selected.size
+                  ? 'Exportar só as páginas selecionadas, na ordem atual'
+                  : 'Exportar o documento inteiro'
+              }
             >
-              <Download size={17} /> Exportar PDF{' '}
-              <span className="button-count">{pages.length}</span>
+              <Download size={17} />{' '}
+              {selected.size ? 'Exportar selecionadas' : 'Exportar PDF'}{' '}
+              <span className="button-count">
+                {selected.size || pages.length}
+              </span>
             </BusyButton>
           </div>
         </div>
@@ -280,18 +311,21 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         </BusyButton>
         <button
           disabled={!pages.length || !!busy}
-          onClick={() => setToolDialog('split')}
+          onClick={() => openTool('split')}
         >
           <Scissors size={18} /> Dividir
+          {selected.size > 0 && (
+            <span className="button-count">{selected.size}</span>
+          )}
         </button>
         <button
           disabled={!pages.length || !!busy}
-          onClick={() => {
-            setRasterAccepted(false);
-            setToolDialog('compress');
-          }}
+          onClick={() => openTool('compress')}
         >
           <Minimize2 size={18} /> Comprimir
+          {selected.size > 0 && (
+            <span className="button-count">{selected.size}</span>
+          )}
         </button>
         <div className="tool-spacer" />
         <button
@@ -423,7 +457,12 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                       ? `${selected.size} selecionadas`
                       : filter
                         ? 'Selecionar sugestões visíveis'
-                        : 'Selecionar todas'}
+                        : view === 'results'
+                          ? 'Selecionar resultados visíveis'
+                          : 'Selecionar todas'}
+                  </span>
+                  <span className="selection-hint">
+                    Shift+clique seleciona um intervalo
                   </span>
                 </label>
                 <div className="tool-actions">
@@ -561,18 +600,29 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                     <div className="range-controls">
                       <Input
                         id="page-search"
-                        placeholder="Buscar texto…"
+                        type="search"
+                        placeholder="Buscar no texto… (⌘F)"
                         value={searchTerm}
                         disabled={!!busy || !pages.length}
-                        onChange={(e) => setSearchTerm(e.target.value)}
+                        onChange={(e) => {
+                          setSearchTerm(e.target.value);
+                          if (!e.target.value) clearSearch();
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape' && searchQuery) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            clearSearch();
+                          }
+                        }}
                       />
                       <button
                         className="secondary"
                         disabled={!!busy || !pages.length || !searchTerm.trim()}
                         type="submit"
-                        title="Buscar páginas com este texto"
+                        title="Listar as páginas com este texto"
                       >
-                        Buscar
+                        <Search size={15} /> Buscar
                       </button>
                     </div>
                   </form>
@@ -585,6 +635,36 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                   <p role="alert" className="range-error">
                     {rangeError}
                   </p>
+                )}
+                {searchQuery && (
+                  <div className="search-readout" role="status">
+                    <Search size={15} />
+                    <span>
+                      {searchResults.length
+                        ? `“${searchQuery}” em ${searchResults.length} ${searchResults.length === 1 ? 'página' : 'páginas'} · ${searchResults.reduce((n, m) => n + m.count, 0)} ocorrências`
+                        : `Nenhuma página contém “${searchQuery}”`}
+                    </span>
+                    {searchResults.length > 0 && view !== 'results' && (
+                      <button
+                        className="text-button"
+                        onClick={() => setView('results')}
+                      >
+                        Ver resultados
+                      </button>
+                    )}
+                    {searchResults.length > 0 && (
+                      <button
+                        className="text-button"
+                        disabled={!!busy}
+                        onClick={selectSearchResults}
+                      >
+                        Selecionar resultados
+                      </button>
+                    )}
+                    <button className="text-button" onClick={clearSearch}>
+                      Limpar busca
+                    </button>
+                  </div>
                 )}
                 {!!selected.size && (
                   <div className="selection-readout">
@@ -638,19 +718,32 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                   aria-label="Páginas exibidas"
                 >
                   <button
-                    aria-pressed={!filter}
-                    onClick={() => setFilter(false)}
+                    aria-pressed={view === 'all'}
+                    onClick={() => setView('all')}
                   >
                     Todas ({pages.length})
                   </button>
-                  <button aria-pressed={filter} onClick={() => setFilter(true)}>
+                  <button
+                    aria-pressed={view === 'suggestions'}
+                    onClick={() => setView('suggestions')}
+                  >
                     Sugestões ({candidates.length})
                   </button>
+                  {searchQuery && (
+                    <button
+                      aria-pressed={view === 'results'}
+                      onClick={() => setView('results')}
+                    >
+                      <Search size={13} /> Resultados ({searchResults.length})
+                    </button>
+                  )}
                 </div>
                 <span>
-                  {filter
+                  {view === 'suggestions'
                     ? 'Revise antes de excluir'
-                    : 'Arraste para reorganizar'}
+                    : view === 'results'
+                      ? `Páginas com “${searchQuery}”`
+                      : 'Arraste para reorganizar · Shift+clique para intervalos'}
                 </span>
               </div>
               <VirtualPageGrid
@@ -658,12 +751,24 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                 className={dragOver ? 'drag-over' : ''}
                 empty={
                   <div className="no-results">
-                    <Check size={28} />
-                    <h3>Nenhuma página suspeita</h3>
-                    <p>Não há sugestões nesta visualização.</p>
+                    {view === 'results' ? (
+                      <Search size={28} />
+                    ) : (
+                      <Check size={28} />
+                    )}
+                    <h3>
+                      {view === 'results'
+                        ? 'Nenhum resultado'
+                        : 'Nenhuma página suspeita'}
+                    </h3>
+                    <p>
+                      {view === 'results'
+                        ? `Nenhuma página contém “${searchQuery}”.`
+                        : 'Não há sugestões nesta visualização.'}
+                    </p>
                     <button
                       className="secondary"
-                      onClick={() => setFilter(false)}
+                      onClick={() => setView('all')}
                     >
                       Ver páginas restantes ({pages.length})
                     </button>
@@ -671,13 +776,18 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                 }
                 renderItem={(p) => {
                   const i = pageIndices.get(p.id)!;
+                  const match = searchMatches.get(p.id);
                   return (
                     // Dragging supplements the accessible move buttons below.
                     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
                     <article
                       key={p.id}
-                      className={`page-card ${selected.has(p.id) ? 'selected' : ''}`}
-                      draggable={!busy && !filter}
+                      className={`page-card ${selected.has(p.id) ? 'selected' : ''} ${match ? 'search-hit' : ''}`}
+                      draggable={!busy && view === 'all'}
+                      onMouseDown={(e) => {
+                        // Keep Shift+click from selecting the page labels' text.
+                        if (e.shiftKey) e.preventDefault();
+                      }}
                       onDragStart={(e) => {
                         drag.current = p.id;
                         e.dataTransfer.setData('text/plain', p.id);
@@ -695,20 +805,38 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                         drag.current = null;
                       }}
                     >
-                      <div className="page-top">
+                      <div
+                        className="page-top"
+                        onClickCapture={(e) => {
+                          extendSelection.current = e.shiftKey;
+                        }}
+                        onKeyDownCapture={(e) => {
+                          extendSelection.current = e.shiftKey;
+                        }}
+                      >
                         <Checkbox
                           disabled={!!busy}
                           aria-label={`Selecionar página ${i + 1}`}
                           checked={selected.has(p.id)}
-                          onCheckedChange={() => toggle(p.id)}
+                          onCheckedChange={() => {
+                            toggle(p.id, extendSelection.current);
+                            extendSelection.current = false;
+                          }}
                         />
                         <GripVertical size={15} />
                       </div>
                       <button
                         className="page-image"
                         aria-label={`Ampliar página ${i + 1}`}
+                        title="Clique para ampliar · Shift+clique ou ⌘/Ctrl+clique para selecionar"
                         disabled={operation === 'import'}
-                        onClick={() => void inspect(p, i)}
+                        onClick={(e) => {
+                          if (e.shiftKey || e.metaKey || e.ctrlKey) {
+                            if (!busy) toggle(p.id, e.shiftKey);
+                            return;
+                          }
+                          void inspect(p, i);
+                        }}
                       >
                         <PageCardThumbnail
                           page={p}
@@ -742,6 +870,13 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                           </button>
                         </div>
                       </div>
+                      {match && (
+                        <div className="search-match" title={match.snippet}>
+                          <Search size={11} />
+                          {match.count}{' '}
+                          {match.count === 1 ? 'ocorrência' : 'ocorrências'}
+                        </div>
+                      )}
                       {p.verdict && (
                         <div
                           title={p.verdict.reason}

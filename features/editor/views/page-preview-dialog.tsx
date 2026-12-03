@@ -13,7 +13,9 @@ type Props = {
     EditorViewModel,
     | 'selected'
     | 'busy'
-    | 'filter'
+    | 'view'
+    | 'searchQuery'
+    | 'searchMatches'
     | 'previewPageId'
     | 'preview'
     | 'previewInfo'
@@ -30,7 +32,9 @@ export function PagePreviewDialog({ model }: Props) {
   const {
     selected,
     busy,
-    filter,
+    view,
+    searchQuery,
+    searchMatches,
     previewPageId,
     preview,
     previewInfo,
@@ -56,6 +60,12 @@ export function PagePreviewDialog({ model }: Props) {
           <DialogDescription>
             Confira o conteúdo antes de remover a página.
           </DialogDescription>
+          {previewPageId && searchMatches.get(previewPageId) && (
+            <p className="search-snippet">
+              <strong>“{searchQuery}”</strong> ·{' '}
+              {searchMatches.get(previewPageId)!.snippet}
+            </p>
+          )}
           <div className="review-controls">
             <button
               className="secondary"
@@ -66,7 +76,11 @@ export function PagePreviewDialog({ model }: Props) {
             </button>
             <span>
               {reviewIndex + 1} de {reviewPages.length}
-              {filter ? ' sugestões' : ' páginas'}
+              {view === 'suggestions'
+                ? ' sugestões'
+                : view === 'results'
+                  ? ' resultados'
+                  : ' páginas'}
             </span>
             <button
               className="secondary"
