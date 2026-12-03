@@ -52,10 +52,39 @@ export function createOcrWorkerHost(
           if (data.type === 'ocr-parameters')
             await worker.setParameters(data.parameters);
           else {
-            const { data: result } = await worker.recognize(data.image);
+            const { data: result } = await worker.recognize(
+              data.image,
+              data.rotateAuto ? { rotateAuto: true } : {},
+              data.words ? { text: true, blocks: true } : undefined,
+            );
+            const words = data.words
+              ? (result.blocks ?? []).flatMap((block) =>
+                  block.paragraphs.flatMap((paragraph) =>
+                    paragraph.lines.flatMap((line) =>
+                      line.words.map((word) => ({
+                        text: word.text,
+                        bbox: [
+                          word.bbox.x0,
+                          word.bbox.y0,
+                          word.bbox.x1,
+                          word.bbox.y1,
+                        ] as [number, number, number, number],
+                        confidence: word.confidence,
+                      })),
+                    ),
+                  ),
+                )
+              : undefined;
             post({
               type: 'ocr-result',
-              data: { text: result.text, confidence: result.confidence },
+              data: {
+                text: result.text,
+                confidence: result.confidence,
+                ...(words ? { words } : {}),
+                ...(data.rotateAuto && result.rotateRadians
+                  ? { rotateRadians: result.rotateRadians }
+                  : {}),
+              },
             });
             return;
           }

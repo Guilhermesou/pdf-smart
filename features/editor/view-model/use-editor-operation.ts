@@ -1,6 +1,11 @@
 'use client';
 import { useRef, useState } from 'react';
-export type EditorOperation = 'import' | 'analysis' | 'export' | 'compress';
+export type EditorOperation =
+  | 'import'
+  | 'analysis'
+  | 'check'
+  | 'export'
+  | 'compress';
 /** The control that started the operation, so the view can show progress on it. */
 export type EditorAction =
   | EditorOperation

@@ -1,4 +1,5 @@
 import type { PageItem } from '../../../lib/pdf/types';
+import type { Mark } from '../../../lib/pdf/markup';
 
 export const HISTORY_LIMIT = 20;
 export type DocumentState = {
@@ -142,4 +143,60 @@ export function orderFilesForMerge<T extends { name: string }>(
   return Array.from(files).sort((a, b) =>
     fileNameOrder.compare(a.name, b.name),
   );
+}
+
+/** Pages added in the editor have no file; they're listed together as one group. */
+export const NEW_PAGES = 'new';
+export const sourceKey = (page: PageItem) => page.source ?? NEW_PAGES;
+/** OCR and signature results describe a source page, whatever copy shows it. */
+export const contentKey = (page: PageItem) =>
+  page.source ? `${page.source}:${page.index}` : `blank:${page.id}`;
+
+export type SourceGroup = {
+  key: string;
+  pages: PageItem[];
+  /** 1-based positions in the document. */
+  positions: number[];
+};
+
+/** Files in the order their first page appears. */
+export function groupBySource(pages: PageItem[]): SourceGroup[] {
+  const groups = new Map<string, SourceGroup>();
+  pages.forEach((page, i) => {
+    const key = sourceKey(page);
+    let group = groups.get(key);
+    if (!group) groups.set(key, (group = { key, pages: [], positions: [] }));
+    group.pages.push(page);
+    group.positions.push(i + 1);
+  });
+  return [...groups.values()];
+}
+
+/**
+ * Moves a whole file to another place in the file order. Every page of the file
+ * goes with it, gathered together if they were spread out.
+ */
+export function moveSource(pages: PageItem[], key: string, to: number): PageItem[] {
+  const groups = groupBySource(pages);
+  const from = groups.findIndex((group) => group.key === key);
+  const reordered = moveItem(groups, from, to);
+  if (reordered === groups) return pages;
+  return reordered.flatMap((group) => group.pages);
+}
+
+export function updateMarkup(
+  pages: PageItem[],
+  pageId: string,
+  frame: { width: number; height: number },
+  change: (items: Mark[]) => Mark[],
+): PageItem[] {
+  return pages.map((page) => {
+    if (page.id !== pageId) return page;
+    const markup = page.markup ?? { ...frame, items: [] };
+    const items = change(markup.items);
+    return {
+      ...page,
+      markup: items.length ? { ...markup, items } : undefined,
+    };
+  });
 }

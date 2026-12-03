@@ -10,14 +10,21 @@ import { searchPages, type SearchMatch } from '@/lib/pdf/search';
 import type { PageItem } from '@/lib/pdf/types';
 import type { Notify } from './notice';
 
-/** Which pages the grid lists: all of them, analysis suggestions or search results. */
-export type PageView = 'all' | 'suggestions' | 'results';
+/**
+ * Which pages the grid lists: all of them, blank-page suggestions, search results
+ * or pages whose signature fields are still empty.
+ */
+export type PageView = 'all' | 'suggestions' | 'results' | 'pending';
 
 export type PageSelectionProps = {
   pages: PageItem[];
   selected: Set<string>;
   setSelected: React.Dispatch<React.SetStateAction<Set<string>>>;
   candidates: PageItem[];
+  /** Pages with empty signature fields. */
+  pending: PageItem[];
+  /** Pages with any text recognized later added, for search. */
+  searchable: PageItem[];
   notify: Notify;
 };
 
@@ -26,6 +33,8 @@ export function usePageSelection({
   selected,
   setSelected,
   candidates,
+  pending,
+  searchable,
   notify,
 }: PageSelectionProps) {
   const [range, setRange] = useState('');
@@ -38,8 +47,8 @@ export function usePageSelection({
   const anchor = useRef<string | null>(null);
 
   const searchResults = useMemo(
-    () => searchPages(pages, searchQuery),
-    [pages, searchQuery],
+    () => searchPages(searchable, searchQuery),
+    [searchable, searchQuery],
   );
   const searchMatches = useMemo(
     () => new Map<string, SearchMatch>(searchResults.map((m) => [m.id, m])),
@@ -49,9 +58,11 @@ export function usePageSelection({
   const shown =
     view === 'suggestions'
       ? candidates
-      : view === 'results'
-        ? pages.filter((page) => searchMatches.has(page.id))
-        : pages;
+      : view === 'pending'
+        ? pending
+        : view === 'results'
+          ? pages.filter((page) => searchMatches.has(page.id))
+          : pages;
 
   const filter = view === 'suggestions';
   const setFilter = (on: boolean) => setView(on ? 'suggestions' : 'all');
@@ -128,7 +139,7 @@ export function usePageSelection({
       return;
     }
     setSearchQuery(query);
-    const found = searchPages(pages, query);
+    const found = searchPages(searchable, query);
     if (found.length) {
       const total = found.reduce((sum, m) => sum + m.count, 0);
       setView('results');
@@ -138,7 +149,7 @@ export function usePageSelection({
     } else {
       setView((current) => (current === 'results' ? 'all' : current));
       notify(
-        `Nenhuma página contém “${query}”. Páginas digitalizadas só têm texto depois da análise com OCR.`,
+        `Nenhuma página contém “${query}”. Páginas digitalizadas só têm texto depois de Reconhecer texto.`,
       );
     }
   };

@@ -25,7 +25,7 @@ type Props = {
     | 'setBypassCache'
     | 'settingsOpen'
     | 'setSettingsOpen'
-    | 'runAnalysis'
+    | 'runBlankCheck'
     | 'numberingEnabled'
     | 'setNumberingEnabled'
     | 'numberingFormat'
@@ -60,7 +60,7 @@ export function AnalysisSettings({ model }: Props) {
     setBypassCache,
     settingsOpen,
     setSettingsOpen,
-    runAnalysis,
+    runBlankCheck,
     numberingEnabled,
     setNumberingEnabled,
     numberingFormat,
@@ -83,9 +83,10 @@ export function AnalysisSettings({ model }: Props) {
       {' '}
       <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
         <SheetContent className="settings-sheet">
-          <SheetTitle>Configurações de análise</SheetTitle>
+          <SheetTitle>Configurações</SheetTitle>
           <SheetDescription>
-            Ajuste a detecção. Nenhuma página é removida automaticamente.
+            Ajuste a detecção de páginas em branco e o que entra na exportação. Nenhuma página é
+            removida automaticamente.
           </SheetDescription>
           <div className="setting">
             <div>
@@ -254,11 +255,14 @@ export function AnalysisSettings({ model }: Props) {
             />
           </div>
           <button
-            className="primary analyze-button"
+            className="btn-primary btn-md analyze-button"
             disabled={!pages.length || !!busy}
-            onClick={runAnalysis}
+            onClick={() => {
+              setSettingsOpen(false);
+              void runBlankCheck();
+            }}
           >
-            <ScanLine size={17} /> Analisar páginas
+            <ScanLine size={17} /> Procurar páginas em branco
           </button>
           <p className="ocr-note">
             {ocr

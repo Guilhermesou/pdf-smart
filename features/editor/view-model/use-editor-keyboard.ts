@@ -13,6 +13,8 @@ export type EditorKeyboardProps = {
   clearSelection: () => void;
   previewOpen: boolean;
   closePreview: () => void;
+  /** The page editor handles Escape, Delete and selection keys itself. */
+  editorOpen?: boolean;
 };
 
 export function useEditorKeyboard({
@@ -27,6 +29,7 @@ export function useEditorKeyboard({
   clearSelection,
   previewOpen,
   closePreview,
+  editorOpen = false,
 }: EditorKeyboardProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -39,6 +42,7 @@ export function useEditorKeyboard({
           target.isContentEditable);
 
       if (e.key === 'Escape') {
+        if (editorOpen) return;
         if (previewOpen) {
           e.preventDefault();
           closePreview();
@@ -79,6 +83,8 @@ export function useEditorKeyboard({
         return;
       }
 
+      if (editorOpen) return;
+
       if (modKey && (e.key === 'a' || e.key === 'A')) {
         if (isInput) return;
         e.preventDefault();
@@ -111,5 +117,6 @@ export function useEditorKeyboard({
     clearSelection,
     previewOpen,
     closePreview,
+    editorOpen,
   ]);
 }

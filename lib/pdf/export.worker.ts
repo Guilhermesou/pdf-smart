@@ -1,10 +1,17 @@
 import { PDFDocument, degrees, StandardFonts, rgb, type PDFPage } from 'pdf-lib';
 import { isExportRequest, type WorkerResponse } from './worker-protocol';
+import {
+  createMarkupResources,
+  drawMarkup,
+  drawTextLayer,
+  pageBaseSize,
+} from './draw-markup';
+import type { ExportPageRef } from './runtime';
 const scope = self as unknown as {
   onmessage: (event: MessageEvent<unknown>) => void;
   postMessage: (data: WorkerResponse, transfer?: Transferable[]) => void;
 };
-type PageRef = { source: string | null; index: number; rotation: number };
+type PageRef = ExportPageRef;
 let retained: { id: string; doc: PDFDocument } | undefined;
 scope.onmessage = async (e) => {
   try {
@@ -14,15 +21,47 @@ scope.onmessage = async (e) => {
     if (!pages.length) throw new Error('Nenhuma página para exportar.');
     const output = await PDFDocument.create(),
       ordered: PDFPage[] = [];
+    const resources = createMarkupResources(output);
+    /** Markup and OCR text go on in the page's own frame, before the editor's rotation. */
+    const decorate = async (target: PDFPage, page: PageRef, flattened: boolean) => {
+      if (page.markup?.items.length)
+        await drawMarkup(target, page.markup, resources, {
+          skipRedactions: flattened,
+        });
+      if (page.textLayer?.words.length)
+        await drawTextLayer(
+          target,
+          page.textLayer,
+          pageBaseSize(target),
+          resources,
+          page.markup,
+        );
+    };
     const groups = new Map<string, { position: number; page: PageRef }[]>();
     let completed = 0;
     for (const [position, page] of pages.entries()) {
-      if (page.source) {
+      if (page.raster) {
+        // Redacted pages arrive flattened, so the hidden text is really gone.
+        const image = await output.embedJpg(page.raster.jpeg);
+        const flat = output.addPage([page.raster.width, page.raster.height]);
+        flat.drawImage(image, {
+          x: 0,
+          y: 0,
+          width: page.raster.width,
+          height: page.raster.height,
+        });
+        await decorate(flat, page, true);
+        flat.setRotation(degrees(page.rotation));
+        ordered[position] = flat;
+        output.removePage(output.getPageCount() - 1);
+        completed++;
+      } else if (page.source) {
         const group = groups.get(page.source) || [];
         group.push({ position, page });
         groups.set(page.source, group);
       } else {
         const blank = output.addPage([595.28, 841.89]);
+        await decorate(blank, page, false);
         blank.setRotation(degrees(page.rotation));
         ordered[position] = blank;
         output.removePage(output.getPageCount() - 1);
@@ -55,6 +94,7 @@ scope.onmessage = async (e) => {
       for (let i = 0; i < group.length; i++) {
         const { position, page } = group[i],
           copy = copied[i];
+        await decorate(copy, page, false);
         copy.setRotation(degrees(copy.getRotation().angle + page.rotation));
         ordered[position] = copy;
         completed++;

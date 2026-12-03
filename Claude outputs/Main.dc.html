@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Editor de páginas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#306647}a:hover{color:#244c36}
+.ps button{font:inherit;cursor:pointer}
+.ps .btn:hover{background:#eef0f3}
+.ps a.btn:hover{color:#20242b}
+.ps .btn-primary:hover{background:#285a3d}
+.ps .icon-btn:hover{background:#eef0f3}
+.ps .icon-btn:disabled{background:transparent;cursor:default}
+.ps .bar-btn:hover{background:#353a43}
+.ps .menu-item:hover{background:#f1f7f3}
+.ps button:focus-visible,.ps input:focus-visible,.ps a:focus-visible{outline:2px solid #306647;outline-offset:2px}
+</style>
+</helmet>
+<div class="ps" style="width: 100%; min-height: 1040px; box-sizing: border-box; background: #f6f7f9; color: #20242b; font-family: Geist, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column; position: relative">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px 28px; background: #ffffff; border-bottom: 1px solid #e1e5e9">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px">
+<span style="width: 34px; height: 34px; border-radius: 9px; background: #306647; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg></span>
+<span>pdf<span style="font-weight: 400; color: #656d79">smart</span></span>
+</div>
+<span style="width: 1px; height: 28px; background: #e1e5e9"></span>
+<div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+<strong style="font-size: 14px; font-weight: 600">contrato-assinado.pdf</strong>
+<span style="font-size: 12px; color: #656d79">12 páginas · 3 arquivos de origem</span>
+</div>
+<div style="flex: 1 1 0"></div>
+<div style="display: flex; align-items: center; gap: 4px">
+<button class="icon-btn" aria-label="Desfazer (⌘Z)" title="Desfazer (⌘Z)" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button>
+<button class="icon-btn" aria-label="Refazer (⇧⌘Z)" title="Refazer (⇧⌘Z)" disabled="" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #b3b9c2; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg></button>
+<button class="icon-btn" aria-label="Ativar modo escuro" title="Ativar modo escuro" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button>
+</div>
+<div style="display: flex; align-items: stretch">
+<button class="btn-primary" style="height: 44px; padding: 0 16px 0 18px; border: 0; border-radius: 10px 0 0 10px; background: #306647; color: #ffffff; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Exportar PDF</button>
+<button class="btn-primary" aria-label="Outras formas de exportar: dividir em arquivos ou comprimir" title="Dividir em arquivos · Comprimir" style="width: 40px; height: 44px; padding: 0; border: 0; border-left: 1px solid #5d8a6f; border-radius: 0 10px 10px 0; background: #306647; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+</header>
+
+<nav aria-label="Ferramentas" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 28px; background: #ffffff; border-bottom: 1px solid #e1e5e9; position: relative; z-index: 3">
+<button class="btn" onClick="{{ toggleFiles }}" aria-pressed="{{ filesOpen }}" style="{{ filesBtnStyle }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"></path></svg>Arquivos <span style="font-size: 12px; font-weight: 600; background: #eaf0ed; color: #244c36; border-radius: 999px; padding: 1px 7px">3</span></button>
+<button class="btn" style="height: 40px; padding: 0 12px; border: 1px solid #ced6d0; border-radius: 9px; background: #ffffff; color: #20242b; font-weight: 500; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Adicionar<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+<span style="width: 1px; height: 24px; background: #e1e5e9; margin: 0 6px"></span>
+<a class="btn" href="Editor.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 9px; color: #20242b; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg>Editar página</a>
+<a class="btn" href="Assinar.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 9px; color: #20242b; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"></path><path d="M3 21h18"></path></svg>Assinar</a>
+<a class="btn" href="OCR.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 12px; border-radius: 9px; color: #20242b; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 8h8"></path><path d="M7 12h10"></path><path d="M7 16h6"></path></svg>Reconhecer texto</a>
+<div style="position: relative">
+<button class="btn" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-haspopup="menu" style="{{ analyzeBtnStyle }}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path><path d="M8 11h6"></path></svg>Verificar<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Verificar o documento" style="position: absolute; top: 46px; left: 0; width: 300px; background: #ffffff; border: 1px solid #e1e5e9; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,24,30,0.16); padding: 6px; display: flex; flex-direction: column">
+<button class="menu-item" role="menuitem" onClick="{{ runBlank }}" style="border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; color: #20242b">Páginas em branco</strong><span style="font-size: 12px; color: #656d79">Vazias, com carimbo EM BRANCO ou só numeração</span></button>
+<button class="menu-item" role="menuitem" onClick="{{ runSig }}" style="border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 2px"><strong style="font-weight: 600; color: #20242b">Assinaturas</strong><span style="font-size: 12px; color: #656d79">Campos já assinados e campos ainda vazios</span></button>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1 1 0"></div>
+<label for="busca" style="position: relative; display: flex; align-items: center; flex: 0 1 300px; min-width: 200px">
+<span style="position: absolute; left: 12px; color: #656d79; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></span>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar texto nas páginas</span>
+<input id="busca" type="search" placeholder="Buscar texto nas páginas" style="width: 100%; height: 40px; box-sizing: border-box; padding: 0 52px 0 36px; border: 1px solid #ced6d0; border-radius: 9px; background: #f6f7f9; font: inherit; color: #20242b">
+<kbd style="position: absolute; right: 10px; font: 500 12px Geist, sans-serif; color: #656d79; border: 1px solid #e1e5e9; background: #ffffff; border-radius: 5px; padding: 2px 6px">⌘F</kbd>
+</label>
+<button class="icon-btn" aria-label="Configurações" title="Configurações" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg></button>
+<button class="icon-btn" aria-label="Mais ações: inverter ordem, limpar documento" title="Mais ações" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</nav>
+
+<div style="flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<sc-if value="{{ filesOpen }}" hint-placeholder-val="{{ false }}">
+<aside aria-label="Arquivos de origem" style="flex: 1 1 280px; max-width: 320px; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e1e5e9; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600">Arquivos de origem</h2>
+<p style="margin: 0; font-size: 13px; color: #656d79">A ordem aqui é a ordem das páginas. Mover um arquivo leva todas as páginas dele.</p>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ files }}" as="f" hint-placeholder-count="3">
+<li style="display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 6px; border: 1px solid #e1e5e9; border-radius: 10px; background: #ffffff; cursor: grab">
+<span style="color: #9aa3ae; display: flex"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></span>
+<span style="{{ f.swatch }}"></span>
+<div style="display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 0">
+<strong style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.name }}</strong>
+<span style="font-size: 12px; color: #656d79">{{ f.range }}</span>
+</div>
+<div style="display: flex; flex-direction: column">
+<button class="icon-btn" onClick="{{ f.up }}" disabled="{{ f.first }}" aria-label="Mover {{ f.name }} para cima" style="{{ f.upStyle }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"></path></svg></button>
+<button class="icon-btn" onClick="{{ f.down }}" disabled="{{ f.last }}" aria-label="Mover {{ f.name }} para baixo" style="{{ f.downStyle }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+</div>
+<button class="icon-btn" aria-label="Opções de {{ f.name }}: selecionar páginas, exportar só este arquivo, remover" style="width: 32px; height: 44px; border: 0; background: transparent; border-radius: 7px; color: #4a515c; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="5" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="12" cy="19" r="1.7"></circle></svg></button>
+</li>
+</sc-for>
+</ol>
+<button class="btn" style="height: 44px; border: 1px dashed #ced6d0; border-radius: 10px; background: transparent; color: #306647; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Adicionar arquivos</button>
+</aside>
+</sc-if>
+
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 120px; display: flex; flex-direction: column; gap: 16px">
+
+<sc-if value="{{ showBlankBanner }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 12px; background: #fdf4e3; border: 1px solid #f0dcb0">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px">
+<strong style="font-weight: 600; color: #5c3900">{{ sugCount }} páginas parecem vazias ou só têm carimbo</strong>
+<span style="color: #6b4a12">Nada é excluído sozinho. Confira as miniaturas marcadas e decida.</span>
+</div>
+<button class="btn" onClick="{{ selectSug }}" style="height: 40px; padding: 0 14px; border: 1px solid #e3c88f; border-radius: 9px; background: #ffffff; color: #5c3900; font-weight: 600">Selecionar as {{ sugCount }}</button>
+<button class="btn" style="height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #5c3900; font-weight: 500; text-decoration: underline">Ajustar sensibilidade</button>
+<button class="icon-btn" onClick="{{ closeAnalysis }}" aria-label="Fechar verificação" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #5c3900; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSigBanner }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 12px; background: #fbeeee; border: 1px solid #ecc9c9">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px">
+<strong style="font-weight: 600; color: #7d2424">{{ sugCount }} campos de assinatura estão vazios: páginas {{ pendingText }}</strong>
+<span style="color: #6e3434">{{ signedCount }} páginas já estão assinadas. A verificação é visual e não valida certificados digitais.</span>
+</div>
+<button class="btn" onClick="{{ showSug }}" style="height: 40px; padding: 0 14px; border: 1px solid #dcaeae; border-radius: 9px; background: #ffffff; color: #7d2424; font-weight: 600">Ver só pendentes</button>
+<a href="Assinar.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 9px; background: #306647; color: #ffffff; font-weight: 600; display: flex; align-items: center; text-decoration: none">Assinar agora</a>
+<button class="icon-btn" onClick="{{ closeAnalysis }}" aria-label="Fechar verificação" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #7d2424; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<button class="btn" onClick="{{ selectAll }}" aria-pressed="{{ allSelected }}" style="height: 40px; padding: 0 12px 0 10px; border: 1px solid #e1e5e9; border-radius: 9px; background: #ffffff; color: #20242b; font-weight: 500; display: flex; align-items: center; gap: 10px">
+<span style="{{ selectAllBox }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+Selecionar todas
+</button>
+<button class="btn" style="height: 40px; padding: 0 12px; border: 1px solid #e1e5e9; border-radius: 9px; background: #ffffff; color: #20242b; font-weight: 500; display: flex; align-items: center; gap: 6px">Seleção rápida<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+<span style="width: 1px; height: 24px; background: #e1e5e9"></span>
+<div role="group" aria-label="Páginas exibidas" style="display: flex; gap: 2px; padding: 3px; background: #eef0f3; border-radius: 10px">
+<button onClick="{{ showAll }}" aria-pressed="{{ viewAll }}" style="{{ tabAllStyle }}">Todas <span style="color: #656d79">12</span></button>
+<sc-if value="{{ hasAnalysis }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ showSug }}" aria-pressed="{{ viewSug }}" style="{{ tabSugStyle }}">{{ tabSugLabel }} <span style="color: #656d79">{{ sugCount }}</span></button>
+</sc-if>
+</div>
+<div style="flex: 1 1 0"></div>
+<span style="color: #656d79; font-size: 13px">Arraste para reorganizar · Shift+clique seleciona um intervalo</span>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px">
+<sc-for list="{{ pages }}" as="p" hint-placeholder-count="12">
+<article style="{{ p.cardStyle }}">
+<div style="height: 212px; background: #eef0f3; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative">
+<div style="height: 184px; aspect-ratio: 1 / 1.414; background: #ffffff; box-shadow: 0 1px 3px rgba(20,24,30,0.12); box-sizing: border-box; padding: 16px 13px 12px; position: relative; display: flex; flex-direction: column">
+<sc-if value="{{ p.isText }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 7px; width: 58%; background: #c3c9d1; border-radius: 2px; margin-bottom: 4px"></div>
+<div style="height: 4px; width: 100%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 4px; width: 94%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 4px; width: 98%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 4px; width: 70%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 4px; width: 100%; background: #e1e5e9; border-radius: 2px; margin-top: 6px"></div>
+<div style="height: 4px; width: 90%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 4px; width: 52%; background: #e1e5e9; border-radius: 2px"></div>
+</div>
+</sc-if>
+<sc-if value="{{ p.hasSigField }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: auto; align-self: center; width: 70%; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<div style="height: 16px; display: flex; align-items: flex-end">
+<sc-if value="{{ p.sigDone }}" hint-placeholder-val="{{ false }}">
+<svg aria-hidden="true" width="56" height="16" viewBox="0 0 60 18"><path d="M2 12c6-10 9 6 14-2s6 8 12 0 4 6 10-2 8 4 12 0" fill="none" stroke="#1f3a8a" stroke-width="1.6" stroke-linecap="round"></path></svg>
+</sc-if>
+</div>
+<div style="height: 1px; width: 100%; background: #8a93a0"></div>
+<span style="font-size: 6px; color: #8a93a0">Assinatura</span>
+</div>
+</sc-if>
+<sc-if value="{{ p.isStamp }}" hint-placeholder-val="{{ false }}">
+<div style="margin: auto; transform: rotate(-12deg); border: 2px solid #8a93a0; color: #8a93a0; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; padding: 3px 6px; border-radius: 3px">EM BRANCO</div>
+</sc-if>
+<sc-if value="{{ p.isSparse }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: auto; align-self: center; font-size: 8px; color: #8a93a0">– {{ p.o }} –</div>
+</sc-if>
+</div>
+<button onClick="{{ p.pick }}" aria-pressed="{{ p.selected }}" aria-label="Selecionar página {{ p.n }}" style="{{ p.checkStyle }}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></button>
+<sc-if value="{{ p.showVerdict }}" hint-placeholder-val="{{ false }}">
+<span style="{{ p.verdictStyle }}">{{ p.verdictLabel }}</span>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 10px 4px 2px">
+<strong style="font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums">{{ p.num }}</strong>
+<span style="{{ p.swatch }}"></span>
+<span style="font-size: 12px; color: #656d79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ p.origin }}</span>
+</div>
+</article>
+</sc-for>
+</div>
+
+<p style="margin: 8px 0 0; display: flex; align-items: center; gap: 8px; color: #656d79; font-size: 13px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>Tudo é processado neste dispositivo. O arquivo original não é alterado.</p>
+</div>
+</div>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div role="toolbar" aria-label="Ações das páginas selecionadas" style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 8px 8px 18px; background: #20242b; color: #ffffff; border-radius: 14px; box-shadow: 0 12px 32px rgba(20,24,30,0.28); max-width: calc(100% - 32px); box-sizing: border-box">
+<div style="display: flex; flex-direction: column; margin-right: 12px">
+<strong style="font-weight: 600">{{ selCount }} selecionadas</strong>
+<span style="font-size: 12px; color: #b9c0ca">Páginas {{ selText }}</span>
+</div>
+<button class="bar-btn" style="height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #ffffff; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>Girar</button>
+<button class="bar-btn" style="height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #ffffff; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>Duplicar</button>
+<button class="bar-btn" style="height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #ffffff; display: flex; align-items: center; gap: 7px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path><path d="M12 15V3"></path></svg>Extrair seleção</button>
+<span style="width: 1px; height: 24px; background: #414752; margin: 0 4px"></span>
+<button class="bar-btn" style="height: 40px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #ffb4b4; display: flex; align-items: center; gap: 7px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Excluir</button>
+<button class="bar-btn" onClick="{{ clearSel }}" aria-label="Limpar seleção (Esc)" title="Limpar seleção (Esc)" style="width: 40px; height: 40px; border: 0; border-radius: 9px; background: transparent; color: #b9c0ca; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["inicial","selecao","revisao","assinaturas","arquivos"],"default":"inicial"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const modo = this.props.modo ?? 'inicial';
+    const analysis = st.analysis !== undefined ? st.analysis : (modo === 'revisao' ? 'blank' : modo === 'assinaturas' ? 'sig' : null);
+    const sel = st.sel ?? (modo === 'selecao' ? ['c3', 'c4', 'c6'] : modo === 'revisao' ? ['c5', 'a2', 'a5'] : []);
+    const view = st.view ?? (modo === 'revisao' ? 'sug' : 'all');
+    const filesOpen = st.filesOpen ?? (modo === 'arquivos');
+    const order = st.order ?? ['c', 'a', 'd'];
+    const menuOpen = !!st.menuOpen;
+    const cur = { analysis: analysis, sel: sel, view: view, filesOpen: filesOpen, order: order, menuOpen: menuOpen };
+    const save = (patch) => this.setState(Object.assign({}, cur, patch));
+
+    const fileInfo = {
+      c: { name: 'contrato-assinado.pdf', count: 6, color: '#306647' },
+      a: { name: 'anexos.pdf', count: 5, color: '#2f5f9e' },
+      d: { name: 'digitalizacao.jpg', count: 1, color: '#9a5b00' }
+    };
+    const blankMap = { c5: 'blank', a2: 'stamp', a5: 'sparse' };
+    const sigMap = { c4: 'missing', c6: 'signed', a3: 'signed', a4: 'missing' };
+    const verdicts = {
+      blank: { label: 'Em branco', bg: '#fdf4e3', fg: '#7a4b00' },
+      stamp: { label: 'Carimbo EM BRANCO', bg: '#e6effa', fg: '#1f4f8a' },
+      sparse: { label: 'Só numeração', bg: '#efecfa', fg: '#4b3a8a' },
+      missing: { label: 'Falta assinar', bg: '#fbeeee', fg: '#8a2626' },
+      signed: { label: 'Assinada', bg: '#e8f3ec', fg: '#24573a' }
+    };
+    const swatch = (color) => 'width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; background: ' + color;
+
+    const all = [];
+    const files = [];
+    order.forEach((key, fi) => {
+      const info = fileInfo[key];
+      const start = all.length + 1;
+      for (let o = 1; o <= info.count; o++) all.push({ id: key + o, key: key, o: o, n: all.length + 1 });
+      const move = (dir) => {
+        const next = order.slice();
+        const j = fi + dir;
+        next[fi] = next[j]; next[j] = key;
+        save({ order: next });
+      };
+      const arrow = (off) => 'width: 32px; height: 22px; padding: 0; border: 0; background: transparent; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: ' + (off ? '#c3c9d1' : '#4a515c');
+      files.push({
+        name: info.name,
+        range: info.count === 1 ? 'Página ' + start + ' · 1 página' : 'Páginas ' + start + '–' + (start + info.count - 1) + ' · ' + info.count + ' páginas',
+        swatch: 'width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; background: ' + info.color,
+        first: fi === 0,
+        last: fi === order.length - 1,
+        upStyle: arrow(fi === 0),
+        downStyle: arrow(fi === order.length - 1),
+        up: () => move(-1),
+        down: () => move(1)
+      });
+    });
+
+    const verdictOf = (p) => analysis === 'blank' ? blankMap[p.id] : analysis === 'sig' ? sigMap[p.id] : undefined;
+    const suggestions = all.filter((p) => analysis === 'sig' ? sigMap[p.id] === 'missing' : analysis === 'blank' ? !!blankMap[p.id] : false);
+    const list = analysis && view === 'sug' ? suggestions : all;
+    const set = new Set(sel);
+    const posOf = {};
+    all.forEach((p) => { posOf[p.id] = p.n; });
+
+    const pages = list.map((p) => {
+      const on = set.has(p.id);
+      const vk = verdictOf(p);
+      const v = vk ? verdicts[vk] : null;
+      const kind = blankMap[p.id] || 'text';
+      return {
+        n: p.n,
+        o: p.o,
+        num: String(p.n).padStart(2, '0'),
+        origin: fileInfo[p.key].name + ' · p. ' + p.o,
+        swatch: swatch(fileInfo[p.key].color),
+        isText: kind === 'text',
+        isStamp: kind === 'stamp',
+        isSparse: kind === 'sparse',
+        hasSigField: !!sigMap[p.id],
+        sigDone: sigMap[p.id] === 'signed',
+        selected: on,
+        showVerdict: !!v,
+        verdictLabel: v ? v.label : '',
+        verdictStyle: v ? 'position: absolute; left: 8px; bottom: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: ' + v.bg + '; color: ' + v.fg : '',
+        cardStyle: 'margin: 0; padding: 8px; border-radius: 12px; background: ' + (on ? '#f1f7f3' : '#ffffff') + '; border: 2px solid ' + (on ? '#306647' : '#e1e5e9') + '; cursor: grab',
+        checkStyle: 'position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; padding: 0; border-radius: 7px; display: flex; align-items: center; justify-content: center; ' + (on ? 'background: #306647; color: #ffffff; border: 2px solid #306647' : 'background: #ffffff; color: transparent; border: 2px solid #9aa3ae'),
+        pick: () => save({ sel: on ? sel.filter((x) => x !== p.id) : sel.concat([p.id]) })
+      };
+    });
+
+    const compress = (nums) => {
+      const ranges = [];
+      nums.slice().sort((a, b) => a - b).forEach((n) => {
+        const last = ranges[ranges.length - 1];
+        if (last && n === last[1] + 1) last[1] = n; else ranges.push([n, n]);
+      });
+      return ranges.map((r) => (r[0] === r[1] ? String(r[0]) : r[0] + '–' + r[1])).join(', ');
+    };
+    const allSelected = list.length > 0 && list.every((p) => set.has(p.id));
+    const sugView = !!analysis && view === 'sug';
+    const tab = (on) => 'height: 34px; padding: 0 12px; border: 0; border-radius: 8px; font-weight: 500; ' + (on ? 'background: #ffffff; color: #20242b; box-shadow: 0 1px 2px rgba(20,24,30,0.12)' : 'background: transparent; color: #4a515c');
+    const toolBtn = (on) => 'height: 40px; padding: 0 12px; border-radius: 9px; font-weight: 500; display: flex; align-items: center; gap: 7px; ' + (on ? 'border: 1px solid #c5d8cc; background: #eaf0ed; color: #244c36' : 'border: 1px solid transparent; background: transparent; color: #20242b');
+
+    return {
+      pages: pages,
+      files: files,
+      filesOpen: filesOpen,
+      menuOpen: menuOpen,
+      filesBtnStyle: toolBtn(filesOpen),
+      analyzeBtnStyle: toolBtn(menuOpen || !!analysis),
+      hasAnalysis: !!analysis,
+      showBlankBanner: analysis === 'blank',
+      showSigBanner: analysis === 'sig',
+      tabSugLabel: analysis === 'sig' ? 'Falta assinar' : 'Sugestões',
+      sugCount: suggestions.length,
+      pendingText: compress(suggestions.map((p) => p.n)).replace(/, ([^,]*)$/, ' e $1'),
+      signedCount: all.filter((p) => sigMap[p.id] === 'signed').length,
+      hasSel: sel.length > 0,
+      selCount: sel.length,
+      selText: compress(sel.map((id) => posOf[id])),
+      allSelected: allSelected,
+      selectAllBox: 'width: 20px; height: 20px; border-radius: 5px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; ' + (allSelected ? 'background: #306647; color: #ffffff; border: 2px solid #306647' : 'background: #ffffff; color: transparent; border: 2px solid #9aa3ae'),
+      viewAll: !sugView,
+      viewSug: sugView,
+      tabAllStyle: tab(!sugView),
+      tabSugStyle: tab(sugView),
+      toggleFiles: () => save({ filesOpen: !filesOpen }),
+      toggleMenu: () => save({ menuOpen: !menuOpen }),
+      runBlank: () => save({ analysis: 'blank', view: 'sug', menuOpen: false }),
+      runSig: () => save({ analysis: 'sig', view: 'all', menuOpen: false }),
+      closeAnalysis: () => save({ analysis: null, view: 'all' }),
+      selectSug: () => save({ sel: suggestions.map((p) => p.id), view: 'sug' }),
+      selectAll: () => save({ sel: allSelected ? sel.filter((id) => !list.some((p) => p.id === id)) : Array.from(new Set(sel.concat(list.map((p) => p.id)))) }),
+      showAll: () => save({ view: 'all' }),
+      showSug: () => save({ view: 'sug' }),
+      clearSel: () => save({ sel: [] })
+    };
+  }
+}
+</script>
+</body>
+</html>

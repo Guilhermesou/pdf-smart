@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início sem documento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#306647}a:hover{color:#244c36}
+.ps button{font:inherit;cursor:pointer}
+.ps .btn-primary:hover{background:#285a3d}
+.ps .link-btn:hover{color:#244c36}
+.ps .icon-btn:hover{background:#eef0f3}
+.ps button:focus-visible{outline:2px solid #306647;outline-offset:2px}
+</style>
+</helmet>
+<div class="ps" style="width: 100%; min-height: 1040px; box-sizing: border-box; background: #f6f7f9; color: #20242b; font-family: Geist, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: center; gap: 16px; padding: 12px 28px; background: #ffffff; border-bottom: 1px solid #e1e5e9">
+<div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px">
+<span style="width: 34px; height: 34px; border-radius: 9px; background: #306647; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg></span>
+<span>pdf<span style="font-weight: 400; color: #656d79">smart</span></span>
+</div>
+<div style="flex: 1 1 0"></div>
+<button class="icon-btn" aria-label="Ativar modo escuro" title="Ativar modo escuro" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button>
+</header>
+
+<div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 48px 24px; box-sizing: border-box">
+<div style="width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 28px; align-items: stretch">
+
+<div style="{{ zoneStyle }}" onDragOver="{{ over }}" onDragLeave="{{ leave }}">
+<span style="width: 64px; height: 64px; border-radius: 16px; background: #eaf0ed; color: #306647; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Arraste seus PDFs ou imagens para cá</h1>
+<p style="margin: 0; color: #656d79; font-size: 15px">PDF, PNG, JPG ou WEBP. Pode soltar vários de uma vez: eles entram na ordem em que você escolher.</p>
+</div>
+<button class="btn-primary" style="height: 48px; padding: 0 22px; border: 0; border-radius: 11px; background: #306647; color: #ffffff; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Escolher arquivos</button>
+<button class="link-btn" style="border: 0; background: transparent; color: #306647; font-weight: 500; text-decoration: underline; padding: 8px; min-height: 44px">ou comece com uma página em branco</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; background: #ffffff; border: 1px solid #e1e5e9; border-radius: 12px">
+<span style="color: #306647; display: flex; padding-top: 2px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M12 18v-6"></path><path d="M9 15h6"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 3px"><strong style="font-weight: 600">Juntar e reorganizar</strong><span style="color: #656d79; font-size: 13px">Arraste páginas, gire, duplique e exclua.</span></div>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; background: #ffffff; border: 1px solid #e1e5e9; border-radius: 12px">
+<span style="color: #306647; display: flex; padding-top: 2px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 3px"><strong style="font-weight: 600">Achar páginas em branco</strong><span style="color: #656d79; font-size: 13px">Inclusive as com carimbo, para você revisar.</span></div>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 16px; background: #ffffff; border: 1px solid #e1e5e9; border-radius: 12px">
+<span style="color: #306647; display: flex; padding-top: 2px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.12 15.88"></path><path d="M14.47 14.48 20 20"></path><path d="M8.12 8.12 12 12"></path></svg></span>
+<div style="display: flex; flex-direction: column; gap: 3px"><strong style="font-weight: 600">Dividir e comprimir</strong><span style="color: #656d79; font-size: 13px">Separe trechos ou reduza o tamanho.</span></div>
+</div>
+</div>
+
+<p style="margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #656d79; font-size: 13px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>Seus arquivos não saem deste dispositivo. Sem cadastro.</p>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const hot = !!st.hot;
+    return {
+      zoneStyle: 'display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 56px 32px 40px; border-radius: 18px; border: 2px dashed ' + (hot ? '#306647' : '#ced6d0') + '; background: ' + (hot ? '#eaf0ed' : '#ffffff'),
+      over: (e) => { e.preventDefault(); if (!hot) this.setState({ hot: true }); },
+      leave: () => this.setState({ hot: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

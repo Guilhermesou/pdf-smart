@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reconhecer texto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ocr button{font:inherit;cursor:pointer}
+.ocr .opt:hover{border-color:#9fbfac}
+.ocr .btn:hover{background:#eef0f3}
+.ocr .btn-primary:hover{background:#285a3d}
+.ocr button:focus-visible,.ocr input:focus-visible{outline:2px solid #306647;outline-offset:2px}
+</style>
+</helmet>
+<div class="ocr" style="width: 100%; min-height: 1040px; position: relative; font-family: Geist, system-ui, sans-serif; font-size: 14px; color: #20242b">
+<dc-import name="Main" modo="inicial" hint-size="100%,1040px"></dc-import>
+<div style="position: absolute; inset: 0; background: rgba(20, 24, 30, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 120px 20px 20px; box-sizing: border-box">
+<div role="dialog" aria-modal="true" aria-labelledby="ocr-title" style="width: 100%; max-width: 520px; background: #ffffff; border-radius: 16px; box-shadow: 0 24px 64px rgba(20,24,30,0.3); padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 id="ocr-title" style="margin: 0; font-size: 20px; font-weight: 700">Reconhecer texto (OCR)</h2>
+<p style="margin: 0; color: #656d79">Cria uma camada de texto invisível sobre páginas digitalizadas. Depois disso, dá para buscar, selecionar e copiar o texto. A aparência da página não muda.</p>
+</div>
+
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-weight: 600; margin-bottom: 8px">Quais páginas</legend>
+<sc-for list="{{ scopes }}" as="s" hint-placeholder-count="3">
+<button class="opt" role="radio" aria-checked="{{ s.on }}" onClick="{{ s.pick }}" style="{{ s.style }}">
+<span style="{{ s.dot }}"></span>
+<span style="display: flex; flex-direction: column; gap: 2px; text-align: left; flex: 1 1 0">
+<strong style="font-weight: 600">{{ s.label }}</strong>
+<span style="font-size: 13px; color: #656d79">{{ s.detail }}</span>
+</span>
+</button>
+</sc-for>
+</fieldset>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600">Idioma do documento</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button aria-pressed="true" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #c5d8cc; background: #eaf0ed; color: #244c36; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Português</button>
+<button aria-pressed="false" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #e1e5e9; background: #ffffff; color: #20242b; font-weight: 500">Inglês</button>
+</div>
+</div>
+
+<label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: #306647">Endireitar páginas tortas ou de cabeça para baixo</label>
+
+<div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px">
+<a class="btn" href="Main.dc.html" style="height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 10px; border: 1px solid #ced6d0; color: #20242b; text-decoration: none; display: flex; align-items: center; font-weight: 500">Cancelar</a>
+<button class="btn-primary" onClick="{{ start }}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: #306647; color: #ffffff; font-weight: 600">Reconhecer {{ count }} páginas</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ running }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div role="status" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between"><strong style="font-weight: 600">Lendo a página 11…</strong><span style="color: #656d79; font-variant-numeric: tabular-nums">3 de {{ count }}</span></div>
+<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="62" aria-label="Progresso do OCR" style="height: 8px; background: #eef0f3; border-radius: 999px; overflow: hidden"><div style="width: 62%; height: 100%; background: #306647; border-radius: 999px"></div></div>
+<span style="font-size: 13px; color: #656d79">Pode fechar esta janela e continuar editando. Avisamos quando terminar.</span>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 8px">
+<button class="btn" onClick="{{ cancel }}" style="height: 44px; padding: 0 16px; border: 1px solid #ced6d0; border-radius: 10px; background: #ffffff; color: #20242b; font-weight: 500">Parar</button>
+<a class="btn-primary" href="Main.dc.html" style="height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 10px; background: #306647; color: #ffffff; font-weight: 600; display: flex; align-items: center; text-decoration: none">Continuar em segundo plano</a>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const scope = st.scope ?? 'missing';
+    const running = !!st.running;
+    const opts = [
+      { id: 'missing', label: 'Só as que não têm texto', detail: '4 páginas digitalizadas: 5, 8, 11 e 12. Recomendado.', count: 4 },
+      { id: 'selected', label: 'Páginas selecionadas', detail: 'Nenhuma página selecionada agora', count: 0 },
+      { id: 'all', label: 'Todas as 12 páginas', detail: 'Refaz o texto das que já têm. Mais lento.', count: 12 }
+    ];
+    const cur = opts.find((o) => o.id === scope);
+    const scopes = opts.map((o) => {
+      const on = o.id === scope;
+      return {
+        label: o.label, detail: o.detail, on: on,
+        style: 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: ' + (on ? '#f1f7f3' : '#ffffff') + '; border: ' + (on ? '2px solid #306647' : '1px solid #e1e5e9') + '; color: #20242b',
+        dot: 'width: 18px; height: 18px; flex: 0 0 auto; box-sizing: border-box; border-radius: 999px; border: ' + (on ? '6px solid #306647' : '2px solid #9aa3ae') + '; background: #ffffff',
+        pick: () => this.setState({ scope: o.id, running: false })
+      };
+    });
+    return {
+      scopes: scopes,
+      count: cur.count,
+      idle: !running,
+      running: running,
+      start: () => this.setState({ scope: scope, running: true }),
+      cancel: () => this.setState({ scope: scope, running: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

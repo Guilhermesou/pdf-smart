@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Editar página</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Caveat:wght@600&amp;family=Dancing+Script:wght@600&amp;family=Great+Vibes&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#306647}a:hover{color:#244c36}
+.ps button{font:inherit;cursor:pointer}
+.ps .btn:hover{background:#eef0f3}
+.ps .icon-btn:hover{background:#eef0f3}
+.ps .tool:hover{background:#eef0f3}
+.ps .btn-primary:hover{background:#285a3d}
+.ps button:focus-visible,.ps a:focus-visible,.ps input:focus-visible,.ps select:focus-visible{outline:2px solid #306647;outline-offset:2px}
+</style>
+</helmet>
+<div class="ps" style="width: 100%; min-height: 1040px; box-sizing: border-box; background: #f6f7f9; color: #20242b; font-family: Geist, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 28px; background: #ffffff; border-bottom: 1px solid #e1e5e9">
+<a class="btn" href="Main.dc.html" style="height: 40px; box-sizing: border-box; padding: 0 12px 0 8px; border-radius: 9px; color: #20242b; text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Todas as páginas</a>
+<span style="width: 1px; height: 28px; background: #e1e5e9"></span>
+<div style="display: flex; align-items: center; gap: 4px">
+<button class="icon-btn" aria-label="Página anterior" style="width: 36px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 0 4px">
+<strong style="font-weight: 600">Página 6 de 12</strong>
+<span style="font-size: 12px; color: #656d79">contrato-assinado.pdf · p. 6</span>
+</div>
+<button class="icon-btn" aria-label="Próxima página" style="width: 36px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+</div>
+<div style="flex: 1 1 0"></div>
+<button class="icon-btn" aria-label="Desfazer (⌘Z)" title="Desfazer (⌘Z)" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #20242b; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg></button>
+<button class="icon-btn" aria-label="Refazer (⇧⌘Z)" title="Refazer (⇧⌘Z)" disabled="" style="width: 40px; height: 40px; border: 0; background: transparent; border-radius: 8px; color: #b3b9c2; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path></svg></button>
+<a class="btn-primary" href="Main.dc.html" style="height: 44px; box-sizing: border-box; padding: 0 20px; border-radius: 10px; background: #306647; color: #ffffff; font-weight: 600; display: flex; align-items: center; gap: 8px; text-decoration: none"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>Concluir edição</a>
+</header>
+
+<div role="toolbar" aria-label="Ferramentas de edição" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 8px 28px; background: #ffffff; border-bottom: 1px solid #e1e5e9">
+<sc-for list="{{ tools }}" as="t" hint-placeholder-count="8">
+<button class="tool" onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="{{ t.style }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.d1 }}"></path><path d="{{ t.d2 }}"></path><path d="{{ t.d3 }}"></path></svg><span>{{ t.label }}</span></button>
+</sc-for>
+</div>
+
+<div style="flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: stretch">
+
+<nav aria-label="Páginas" style="flex: 0 0 132px; box-sizing: border-box; padding: 16px 14px; background: #ffffff; border-right: 1px solid #e1e5e9; display: flex; flex-direction: column; gap: 14px; align-items: center">
+<sc-for list="{{ strip }}" as="s" hint-placeholder-count="5">
+<button aria-label="Ir para a página {{ s.n }}" aria-current="{{ s.current }}" style="border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span style="{{ s.thumb }}"><span style="height: 4px; width: 60%; background: #c3c9d1; border-radius: 2px"></span><span style="height: 3px; width: 100%; background: #e1e5e9; border-radius: 2px"></span><span style="height: 3px; width: 90%; background: #e1e5e9; border-radius: 2px"></span><span style="height: 3px; width: 96%; background: #e1e5e9; border-radius: 2px"></span><span style="height: 3px; width: 70%; background: #e1e5e9; border-radius: 2px"></span></span>
+<span style="{{ s.label }}">{{ s.n }}</span>
+</button>
+</sc-for>
+</nav>
+
+<div style="flex: 999 1 520px; min-width: 0; background: #e9ecef; display: flex; flex-direction: column; align-items: center; padding: 28px 24px 20px; gap: 16px; box-sizing: border-box">
+<div style="width: 540px; max-width: 100%; aspect-ratio: 1 / 1.414; background: #ffffff; box-shadow: 0 2px 10px rgba(20,24,30,0.14); box-sizing: border-box; padding: 56px 52px 44px; position: relative; display: flex; flex-direction: column; gap: 10px; font-family: Georgia, serif; color: #2a2e35">
+<h3 style="margin: 0 0 6px; font-size: 14px; letter-spacing: 0.02em">CLÁUSULA 8 · DAS DISPOSIÇÕES FINAIS</h3>
+<div style="height: 6px; width: 100%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 6px; width: 97%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="position: relative; height: 6px; width: 92%">
+<div style="height: 6px; width: 100%; background: #e1e5e9; border-radius: 2px"></div>
+<sc-if value="{{ isText }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; left: -3px; top: -5px; width: 74%; height: 16px; background: rgba(250, 204, 21, 0.45); border-radius: 2px"></div>
+</sc-if>
+</div>
+<div style="height: 6px; width: 99%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 6px; width: 64%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 6px; width: 100%; background: #e1e5e9; border-radius: 2px; margin-top: 10px"></div>
+<div style="height: 6px; width: 95%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 6px; width: 98%; background: #e1e5e9; border-radius: 2px"></div>
+<div style="height: 6px; width: 40%; background: #e1e5e9; border-radius: 2px"></div>
+<p style="margin: 18px 0 0; font-size: 12px">Rorainópolis, ____ de ____________ de ______.</p>
+
+<sc-if value="{{ isText }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; top: 18px; right: 40px; padding: 6px 8px; border: 1.5px dashed #2f6fd6; font-family: Geist, sans-serif; font-size: 13px; font-weight: 600; color: #b02a2a">
+Recebido em 03/12/2026
+<span style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+<span style="position: absolute; right: -5px; top: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+<span style="position: absolute; left: -5px; bottom: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+<span style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+</div>
+</sc-if>
+
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; font-family: Geist, sans-serif">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="height: 44px; display: flex; align-items: flex-end"><svg aria-hidden="true" width="120" height="40" viewBox="0 0 60 18"><path d="M2 12c6-10 9 6 14-2s6 8 12 0 4 6 10-2 8 4 12 0" fill="none" stroke="#1f3a8a" stroke-width="1.3" stroke-linecap="round"></path></svg></div>
+<div style="height: 1px; width: 100%; background: #4a515c"></div>
+<span style="font-size: 10px; color: #4a515c; letter-spacing: 0.06em">CONTRATANTE</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative">
+<div style="height: 44px; width: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative">
+<sc-if value="{{ isSign }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: -6px 6px -2px; border: 1.5px dashed #2f6fd6; display: flex; align-items: center; justify-content: center">
+<span style="font-family: Caveat, cursive; font-size: 34px; color: #1f3a8a; line-height: 1">Guilherme L.</span>
+<span style="position: absolute; left: -5px; top: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+<span style="position: absolute; right: -5px; bottom: -5px; width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #2f6fd6"></span>
+</div>
+<div style="position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; background: #20242b; border-radius: 9px; box-shadow: 0 8px 20px rgba(20,24,30,0.25); white-space: nowrap">
+<button style="height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: #306647; color: #ffffff; font-size: 12px; font-weight: 600">Aplicar</button>
+<button style="height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #ffffff; font-size: 12px">Trocar</button>
+<button style="height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #ffb4b4; font-size: 12px">Remover</button>
+</div>
+</sc-if>
+</div>
+<div style="height: 1px; width: 100%; background: #4a515c"></div>
+<span style="font-size: 10px; color: #4a515c; letter-spacing: 0.06em">CONTRATADA</span>
+<sc-if value="{{ isSign }}" hint-placeholder-val="{{ false }}">
+<span style="position: absolute; top: 78px; padding: 3px 8px; border-radius: 999px; background: #e8f3ec; color: #24573a; font-size: 10px; font-weight: 600; white-space: nowrap">Campo vazio detectado: encaixado aqui</span>
+</sc-if>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #e1e5e9; border-radius: 10px; padding: 3px">
+<button class="icon-btn" aria-label="Diminuir zoom" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 7px; color: #20242b; font-size: 18px">−</button>
+<span style="min-width: 52px; text-align: center; font-variant-numeric: tabular-nums">100%</span>
+<button class="icon-btn" aria-label="Aumentar zoom" style="width: 36px; height: 36px; border: 0; background: transparent; border-radius: 7px; color: #20242b; font-size: 18px">+</button>
+<span style="width: 1px; height: 20px; background: #e1e5e9"></span>
+<button class="btn" style="height: 36px; padding: 0 10px; border: 0; background: transparent; border-radius: 7px; color: #20242b">Ajustar à tela</button>
+</div>
+</div>
+
+<aside aria-label="Propriedades" style="flex: 1 1 300px; max-width: 340px; box-sizing: border-box; padding: 20px; background: #ffffff; border-left: 1px solid #e1e5e9; display: flex; flex-direction: column; gap: 18px">
+
+<sc-if value="{{ isText }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Texto</h2>
+<p style="margin: 0; color: #656d79; font-size: 13px">Clique na página para criar uma caixa. Arraste para mover.</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Fonte
+<select style="height: 40px; border: 1px solid #ced6d0; border-radius: 9px; padding: 0 10px; font: inherit; background: #ffffff; color: #20242b"><option>Geist</option><option>Times New Roman</option><option>Courier</option></select>
+</label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Tamanho
+<input type="number" value="13" style="height: 40px; box-sizing: border-box; border: 1px solid #ced6d0; border-radius: 9px; padding: 0 10px; font: inherit; color: #20242b">
+</label>
+<div style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Estilo
+<div style="display: flex; gap: 4px">
+<button aria-label="Negrito" aria-pressed="true" style="width: 40px; height: 40px; border: 1px solid #c5d8cc; border-radius: 8px; background: #eaf0ed; color: #244c36; font-weight: 700">B</button>
+<button aria-label="Itálico" aria-pressed="false" style="width: 40px; height: 40px; border: 1px solid #e1e5e9; border-radius: 8px; background: #ffffff; color: #20242b; font-style: italic">I</button>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-weight: 500">Cor
+<div style="display: flex; gap: 8px">
+<button aria-label="Preto" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #20242b"></button>
+<button aria-label="Vermelho, selecionado" aria-pressed="true" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 2px solid #20242b; background: #b02a2a"></button>
+<button aria-label="Azul" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #1f3a8a"></button>
+<button aria-label="Verde" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #306647"></button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOther }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">{{ toolLabel }}</h2>
+<p style="margin: 0; color: #656d79; font-size: 13px">{{ toolHint }}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-weight: 500">Cor
+<div style="display: flex; gap: 8px">
+<button aria-label="Amarelo" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 2px solid #20242b; background: #facc15"></button>
+<button aria-label="Vermelho" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #b02a2a"></button>
+<button aria-label="Azul" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #1f3a8a"></button>
+<button aria-label="Preto" style="width: 32px; height: 32px; border-radius: 999px; border: 2px solid #ffffff; outline: 1px solid #ced6d0; background: #20242b"></button>
+</div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Espessura
+<input type="range" min="1" max="12" value="4" style="accent-color: #306647">
+</label>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSign }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Sua assinatura</h2>
+<p style="margin: 0; color: #656d79; font-size: 13px">Crie uma vez e reutilize. Fica guardada só neste dispositivo.</p>
+</div>
+<div role="tablist" aria-label="Como criar a assinatura" style="display: flex; gap: 2px; padding: 3px; background: #eef0f3; border-radius: 10px">
+<sc-for list="{{ sigTabs }}" as="g" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{ g.on }}" onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ tabDraw }}" hint-placeholder-val="{{ false }}">
+<div style="height: 120px; border: 1px dashed #ced6d0; border-radius: 10px; background: #fafbfc; position: relative; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="190" height="60" viewBox="0 0 60 18"><path d="M2 12c6-10 9 6 14-2s6 8 12 0 4 6 10-2 8 4 12 0" fill="none" stroke="#1f3a8a" stroke-width="1" stroke-linecap="round"></path></svg>
+<div style="position: absolute; left: 16px; right: 16px; bottom: 26px; height: 1px; background: #ced6d0"></div>
+<button style="position: absolute; right: 8px; top: 6px; border: 0; background: transparent; color: #306647; font-weight: 500; text-decoration: underline; padding: 6px">Limpar</button>
+</div>
+</sc-if>
+<sc-if value="{{ tabType }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Nome
+<input value="Guilherme L." style="height: 40px; box-sizing: border-box; border: 1px solid #ced6d0; border-radius: 9px; padding: 0 10px; font: inherit; color: #20242b">
+</label>
+<button style="height: 52px; border: 2px solid #306647; border-radius: 10px; background: #f1f7f3; font-family: Caveat, cursive; font-size: 30px; color: #1f3a8a">Guilherme L.</button>
+<button style="height: 52px; border: 1px solid #e1e5e9; border-radius: 10px; background: #ffffff; font-family: 'Dancing Script', cursive; font-size: 26px; color: #1f3a8a">Guilherme L.</button>
+<button style="height: 52px; border: 1px solid #e1e5e9; border-radius: 10px; background: #ffffff; font-family: 'Great Vibes', cursive; font-size: 28px; color: #1f3a8a">Guilherme L.</button>
+</div>
+</sc-if>
+<sc-if value="{{ tabImage }}" hint-placeholder-val="{{ false }}">
+<button style="height: 120px; border: 1px dashed #ced6d0; border-radius: 10px; background: #fafbfc; color: #4a515c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><strong style="font-weight: 600; color: #20242b">Escolher imagem</strong><span style="font-size: 12px">PNG com fundo transparente funciona melhor</span></button>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" checked="" style="width: 18px; height: 18px; accent-color: #306647">Incluir data ao lado (03/12/2026)</label>
+<label style="display: flex; align-items: center; gap: 10px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #306647">Rubricar as outras 11 páginas</label>
+</div>
+<button class="btn-primary" style="height: 44px; border: 0; border-radius: 10px; background: #306647; color: #ffffff; font-weight: 600">Encaixar nos campos vazios (2)</button>
+<div style="padding: 12px 14px; border-radius: 10px; background: #f6f7f9; border: 1px solid #e1e5e9; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #4a515c">Esta é uma assinatura visual. Para validade com certificado digital (ICP-Brasil), use um certificado A1.</span>
+<button class="btn" style="align-self: flex-start; height: 36px; padding: 0 12px; border: 1px solid #ced6d0; border-radius: 8px; background: #ffffff; color: #20242b; font-weight: 500">Assinar com certificado</button>
+</div>
+</div>
+</sc-if>
+
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"painel":{"editor":"enum","options":["editar","assinar"],"default":"editar"},"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const painel = this.props.painel ?? 'editar';
+    const tool = st.tool ?? (painel === 'assinar' ? 'sign' : 'text');
+    const sigTab = st.sigTab ?? 'type';
+    const save = (patch) => this.setState(Object.assign({ tool: tool, sigTab: sigTab }, patch));
+    const defs = [
+      { id: 'select', label: 'Selecionar', d1: 'M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z', d2: '', d3: '', hint: 'Clique num item que você adicionou para mover, redimensionar ou apagar.' },
+      { id: 'text', label: 'Texto', d1: 'M4 7V4h16v3', d2: 'M9 20h6', d3: 'M12 4v16' },
+      { id: 'highlight', label: 'Destacar', d1: 'm9 11-6 6v3h9l3-3', d2: 'm22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4', d3: '', hint: 'Arraste sobre uma linha de texto para marcá-la.' },
+      { id: 'draw', label: 'Desenhar', d1: 'M12 20h9', d2: 'M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z', d3: '', hint: 'Desenhe à mão livre sobre a página.' },
+      { id: 'shape', label: 'Formas', d1: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', d2: '', d3: '', hint: 'Retângulos, círculos, linhas e setas.' },
+      { id: 'image', label: 'Imagem', d1: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', d2: 'M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0', d3: 'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21', hint: 'Insira um logotipo, carimbo ou foto.' },
+      { id: 'redact', label: 'Tarja', d1: 'M3 9h18v6H3z', d2: '', d3: '', hint: 'Cobre uma área com tarja preta. Ao exportar, o texto por baixo é apagado de verdade, não só escondido.' },
+      { id: 'sign', label: 'Assinar', d1: 'm21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284', d2: 'M3 21h18', d3: '' }
+    ];
+    const cur = defs.find((d) => d.id === tool) || defs[1];
+    const tools = defs.map((d) => ({
+      label: d.label, d1: d.d1, d2: d.d2, d3: d.d3, on: d.id === tool,
+      style: 'height: 44px; padding: 0 12px; border-radius: 9px; font-weight: 500; display: flex; align-items: center; gap: 7px; ' + (d.id === tool ? 'border: 1px solid #c5d8cc; background: #eaf0ed; color: #244c36' : 'border: 1px solid transparent; background: transparent; color: #20242b'),
+      pick: () => save({ tool: d.id })
+    }));
+    const tabs = [['draw', 'Desenhar'], ['type', 'Digitar'], ['image', 'Imagem']].map((t) => ({
+      label: t[1], on: t[0] === sigTab,
+      style: 'flex: 1 1 0; height: 34px; border: 0; border-radius: 8px; font-weight: 500; ' + (t[0] === sigTab ? 'background: #ffffff; color: #20242b; box-shadow: 0 1px 2px rgba(20,24,30,0.12)' : 'background: transparent; color: #4a515c'),
+      pick: () => save({ sigTab: t[0] })
+    }));
+    const strip = [4, 5, 6, 7, 8].map((n) => ({
+      n: n,
+      current: n === 6 ? 'page' : 'false',
+      thumb: 'width: 72px; aspect-ratio: 1 / 1.414; box-sizing: border-box; padding: 8px 7px; background: #ffffff; display: flex; flex-direction: column; gap: 4px; border-radius: 3px; ' + (n === 6 ? 'outline: 2px solid #306647; outline-offset: 3px' : 'outline: 1px solid #e1e5e9'),
+      label: 'font-size: 12px; ' + (n === 6 ? 'font-weight: 700; color: #244c36' : 'color: #656d79')
+    }));
+    return {
+      tools: tools,
+      strip: strip,
+      sigTabs: tabs,
+      isText: tool === 'text',
+      isSign: tool === 'sign',
+      isOther: tool !== 'text' && tool !== 'sign',
+      toolLabel: cur.label,
+      toolHint: cur.hint || '',
+      tabDraw: sigTab === 'draw',
+      tabType: sigTab === 'type',
+      tabImage: sigTab === 'image'
+    };
+  }
+}
+</script>
+</body>
+</html>

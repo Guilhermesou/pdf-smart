@@ -4,6 +4,12 @@ import type {
   AnalysisProgress,
 } from '../../../lib/pdf/types';
 import type { ExportProgress } from '../../../lib/pdf/runtime';
+import type {
+  RecognizeOptions,
+  RecognizeProgress,
+  RecognizedPage,
+} from '../../../lib/pdf/recognize';
+import type { SignatureCheck } from '../../../lib/pdf/signatures';
 
 /** Where a save ended up; `cancelled` when the user dismissed the save dialog. */
 export type SaveOutcome = { status: 'saved'; path?: string } | { status: 'cancelled' };
@@ -49,11 +55,30 @@ export interface EditorServices {
     cancelled: () => boolean,
     settings?: { width: number; quality: number },
   ): Promise<Uint8Array>;
+  /** Reads whole pages with OCR, returning words and boxes for a text layer. */
+  recognizeText(
+    this: void,
+    pages: PageItem[],
+    options: RecognizeOptions,
+    progress: (progress: RecognizeProgress) => void,
+    cancel: { current: boolean },
+    onPage: (result: RecognizedPage) => void,
+  ): Promise<{ done: number; failed: number }>;
+  /** Looks for signature lines and whether they were signed. */
+  checkSignatures(
+    this: void,
+    pages: PageItem[],
+    progress: (index: number, total: number, page: PageItem) => void,
+    cancel: { current: boolean },
+    onPage: (result: SignatureCheck) => void,
+  ): Promise<{ done: number }>;
   renderPage(
     this: void,
     page: PageItem,
     width?: number,
   ): Promise<HTMLCanvasElement>;
+  /** Width and height in points, as shown with the page's rotation. */
+  pageSize(this: void, page: PageItem): Promise<[number, number]>;
   renderThumbnail(
     this: void,
     page: PageItem,

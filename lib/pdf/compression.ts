@@ -1,6 +1,7 @@
 import { requestWorker } from './worker-client';
 import { canvasBlob, yieldTask, withAbort } from './runtime';
 import type { PageItem } from './types';
+import { paintMarkup } from './paint-markup';
 import { COMPRESSION_LEVELS, type CompressionSettings } from './compression-levels';
 
 /** One acknowledged page at a time prevents a backlog of full-resolution images. */
@@ -40,6 +41,7 @@ export async function compressPages(
       onProgress(`Comprimindo página ${index + 1}/${pages.length}`);
       const canvas = await renderer.renderPage(page, settings.width);
       try {
+        if (page.markup) await paintMarkup(canvas, page.markup, page.rotation);
         const jpeg = await (
           await withAbort(
             canvasBlob(canvas, 'image/jpeg', settings.quality),

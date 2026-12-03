@@ -1,5 +1,5 @@
 import { requestWorker } from './worker-client';
-import type { OcrAssets } from './worker-protocol';
+import type { OcrAssets, OcrResultData } from './worker-protocol';
 export type { OcrAssets } from './worker-protocol';
 
 export type OcrDiagnostics = {
@@ -14,7 +14,8 @@ export type OcrEngine = {
   diagnostics?: () => OcrDiagnostics;
   recognize: (
     canvas: HTMLCanvasElement,
-  ) => Promise<{ data: { text: string; confidence: number } }>;
+    options?: { words?: boolean; rotateAuto?: boolean },
+  ) => Promise<{ data: OcrResultData }>;
   setParameters: (parameters: {
     tessedit_pageseg_mode: import('tesseract.js').PSM;
   }) => Promise<unknown>;
@@ -24,6 +25,7 @@ export type OcrEngine = {
 async function createWebOcrWorker(
   onProgress: (stage: string, percent: number) => void,
   signal: AbortSignal,
+  languages?: string,
   assets: OcrAssets = {
     workerPath: new URL('/ocr/worker.min.js', window.location.origin).href,
     corePath: new URL('/ocr/core', window.location.origin).href,
@@ -53,10 +55,13 @@ async function createWebOcrWorker(
     }
   };
   try {
-    await request({ type: 'ocr-start', assets }, 'ready');
+    await request(
+      { type: 'ocr-start', assets: languages ? { ...assets, languages } : assets },
+      'ready',
+    );
     const stats = emptyOcrDiagnostics();
     return {
-      recognize: async (canvas) => {
+      recognize: async (canvas, options = {}) => {
         if (!available)
           throw new Error('O motor OCR foi encerrado nesta análise.');
         const started = performance.now();
@@ -64,7 +69,11 @@ async function createWebOcrWorker(
         try {
           // Encoding is bounded by the analysis canvas size and avoids a missing toBlob callback.
           const result = await request(
-            { type: 'ocr-recognize', image: canvas.toDataURL('image/png') },
+            {
+              type: 'ocr-recognize',
+              image: canvas.toDataURL('image/png'),
+              ...options,
+            },
             'ocr-result',
           );
           if (result.type !== 'ocr-result')
@@ -92,6 +101,7 @@ async function createWebOcrWorker(
 export function createOcrWorker(
   onProgress: (stage: string, percent: number) => void,
   signal = new AbortController().signal,
+  languages?: string,
 ): Promise<OcrEngine> {
-  return createWebOcrWorker(onProgress, signal);
+  return createWebOcrWorker(onProgress, signal, languages);
 }

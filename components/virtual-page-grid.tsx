@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
 import { virtualWindow } from '@/lib/pdf/runtime';
 
-/** Space kept above a jumped-to row, so the sticky toolbar doesn't cover it. */
-const STICKY_OFFSET = 96;
+const MIN_COLUMN = 176;
+const GAP = 16;
+/** Card: 8px padding and 2px border around a 212px picture and a 32px caption. */
+export const CARD_HEIGHT = 264;
 
 /**
  * Virtualized grid that follows the page's own scroll, so the editor has a single
@@ -22,8 +23,7 @@ export function VirtualPageGrid<T>({
   className?: string;
 }) {
   const container = useRef<HTMLDivElement>(null),
-    [view, setView] = useState({ width: 1000, top: 0, height: 800 }),
-    [jump, setJump] = useState('');
+    [view, setView] = useState({ width: 1000, top: 0, height: 800 });
   useEffect(() => {
     const node = container.current;
     if (!node) return;
@@ -59,12 +59,9 @@ export function VirtualPageGrid<T>({
       window.removeEventListener('resize', schedule);
     };
   }, []);
-  const columns =
-      view.width < 500
-        ? 2
-        : Math.max(2, Math.min(6, Math.floor((view.width + 16) / 196))),
-    width = (view.width - (columns - 1) * 16) / columns,
-    rowHeight = Math.ceil((width - 20) * 1.26 + 130);
+  // Same as repeat(auto-fill, minmax(176px, 1fr)).
+  const columns = Math.max(1, Math.floor((view.width + GAP) / (MIN_COLUMN + GAP))),
+    rowHeight = CARD_HEIGHT + GAP;
   const range = virtualWindow(
     items.length,
     columns,
@@ -73,77 +70,39 @@ export function VirtualPageGrid<T>({
     view.height,
   );
   return (
-    <>
-      <div className="grid-navigation">
-        <span>
-          {items.length
-            ? `${range.start + 1}–${range.end} de ${items.length} miniaturas`
-            : 'Nenhuma miniatura'}
-        </span>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = Number(jump);
-            const node = container.current;
-            if (node && Number.isInteger(n) && n >= 1 && n <= items.length)
-              window.scrollTo({
-                top:
-                  node.getBoundingClientRect().top +
-                  window.scrollY +
-                  Math.floor((n - 1) / columns) * rowHeight -
-                  STICKY_OFFSET,
-                behavior: 'smooth',
-              });
-          }}
-        >
-          <Input
-            aria-label="Ir à miniatura na lista atual"
-            type="number"
-            min={1}
-            max={items.length}
-            value={jump}
-            onChange={(e) => setJump(e.target.value)}
-            placeholder="Nº"
-          />
-          <button className="secondary" disabled={!items.length}>
-            Ir
-          </button>
-        </form>
-      </div>
+    <div
+      className={`virtual-viewport ${className}`}
+      ref={container}
+      role="region"
+      aria-label="Páginas do documento"
+    >
       <div
-        className={`virtual-viewport ${className}`}
-        ref={container}
-        role="region"
-        aria-label="Páginas do documento"
+        style={{
+          height: items.length ? range.height - GAP : 260,
+          position: 'relative',
+        }}
       >
-        <div
-          style={{
-            height: items.length ? range.height : 260,
-            position: 'relative',
-          }}
-        >
-          {items.length ? (
-            <div
-              className="page-grid virtual-grid"
-              style={{
-                position: 'absolute',
-                top: range.offset,
-                width: '100%',
-                display: 'grid',
-                gridTemplateColumns: `repeat(${columns},minmax(0,1fr))`,
-                gridAutoRows: rowHeight - 16,
-                gap: 16,
-              }}
-            >
-              {items
-                .slice(range.start, range.end)
-                .map((item, index) => renderItem(item, range.start + index))}
-            </div>
-          ) : (
-            empty
-          )}
-        </div>
+        {items.length ? (
+          <div
+            className="page-grid"
+            style={{
+              position: 'absolute',
+              top: range.offset,
+              width: '100%',
+              display: 'grid',
+              gridTemplateColumns: `repeat(${columns},minmax(0,1fr))`,
+              gridAutoRows: CARD_HEIGHT,
+              gap: GAP,
+            }}
+          >
+            {items
+              .slice(range.start, range.end)
+              .map((item, index) => renderItem(item, range.start + index))}
+          </div>
+        ) : (
+          empty
+        )}
       </div>
-    </>
+    </div>
   );
 }

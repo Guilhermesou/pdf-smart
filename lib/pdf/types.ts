@@ -1,5 +1,6 @@
 import type { Verdict } from './detection';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { Markup, TextLayer } from './markup';
 export type PageItem = {
   id: string;
   source: string | null;
@@ -12,6 +13,10 @@ export type PageItem = {
   ink: number;
   interiorInk?: number;
   verdict?: Verdict;
+  /** Text, drawings, images, redactions and signatures added in the page editor. */
+  markup?: Markup;
+  /** Invisible OCR text, attached only when exporting. */
+  textLayer?: TextLayer;
 };
 export type Source = {
   name: string;

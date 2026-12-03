@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo, useLayoutEffect } from 'react';
 import { usePagePreview } from '@/hooks/use-page-preview';
 import { useDocumentBridge } from './use-document-bridge';
 import { useDocumentModel } from './use-document-model';
@@ -8,12 +8,19 @@ import { useDocumentAnalysis } from './use-document-analysis';
 import { usePageSelection } from './use-page-selection';
 import { useDocumentExport } from './use-document-export';
 import { useEditorKeyboard } from './use-editor-keyboard';
+import { useSourceFiles } from './use-source-files';
+import { useTextRecognition } from './use-text-recognition';
+import { useDocumentCheck } from './use-document-check';
+import { usePageEditor } from './use-page-editor';
 import {
   movePage,
   rotatePages,
   duplicatePages,
   orderFilesForMerge,
   moveItem,
+  moveSource,
+  sourceKey,
+  contentKey,
 } from '../model/document';
 import { paintBeforeWork, describeError } from '@/lib/pdf/runtime';
 import type { Notice, NoticeTone } from './notice';
@@ -38,6 +45,12 @@ export function useEditorViewModel(services: EditorServices) {
   const documentModel = useDocumentModel();
   const { pages, selected, history, future, setPages, setSelected } =
     documentModel;
+  /** Latest pages, for work that finishes after a render. */
+  const latestPages = useRef(pages);
+  useLayoutEffect(() => {
+    latestPages.current = pages;
+  });
+  const sourceFiles = useSourceFiles(pages);
 
   const {
     operation,
@@ -95,6 +108,54 @@ export function useEditorViewModel(services: EditorServices) {
     (p) => p.verdict && p.verdict.kind !== 'content',
   );
 
+  const check = useDocumentCheck({
+    pages,
+    services,
+    locked,
+    cancel,
+    beginOperation,
+    finishOperation,
+    notify,
+  });
+
+  const recognition = useTextRecognition({
+    pages,
+    selected,
+    services,
+    rotatePages: (rotations) => {
+      if (locked.current) {
+        notify('Algumas páginas parecem tortas; gire-as quando a operação atual terminar.');
+        return;
+      }
+      documentModel.commit(
+        latestPages.current.map((page) =>
+          rotations.has(page.id)
+            ? { ...page, rotation: rotations.get(page.id)! }
+            : page,
+        ),
+      );
+    },
+    notify,
+  });
+
+  /** Pages carrying text recognized later, for search. */
+  const searchable = useMemo(
+    () =>
+      pages.map((page) => {
+        const found = recognition.recognized.get(contentKey(page));
+        return found
+          ? { ...page, ocrText: `${page.ocrText ?? ''}\n${found.text}` }
+          : page;
+      }),
+    [pages, recognition.recognized],
+  );
+  /** Recognized words go into the exported PDF as invisible text. */
+  const withTextLayers = (list: PageItem[]) =>
+    list.map((page) => {
+      const found = recognition.recognized.get(contentKey(page));
+      return found ? { ...page, textLayer: found.layer } : page;
+    });
+
   const analysis = useDocumentAnalysis({
     pages,
     setPages,
@@ -114,6 +175,8 @@ export function useEditorViewModel(services: EditorServices) {
     selected,
     setSelected,
     candidates,
+    pending: check.pending,
+    searchable,
     notify,
   });
 
@@ -124,8 +187,9 @@ export function useEditorViewModel(services: EditorServices) {
     pages,
     selected,
     name,
-    exportPdf,
-    exportPdfParts,
+    exportPdf: (list, ...rest) => exportPdf(withTextLayers(list), ...rest),
+    exportPdfParts: (list, ...rest) =>
+      exportPdfParts(withTextLayers(list), ...rest),
     compressPages,
     saveBytes,
     locked,
@@ -224,9 +288,13 @@ export function useEditorViewModel(services: EditorServices) {
         try {
           added.push(
             ...(await importPdf(file, setBusy, (partial) => {
+              if (partial[0]?.source)
+                sourceFiles.register(partial[0].source, rawFile.name);
               setPages([...pages, ...added, ...partial]);
             })),
           );
+          const last = added.at(-1);
+          if (last?.source) sourceFiles.register(last.source, rawFile.name);
         } catch (e) {
           errors.push(describeError(e, `Não foi possível abrir ${file.name}.`));
         }
@@ -277,6 +345,10 @@ export function useEditorViewModel(services: EditorServices) {
     setRasterAccepted(false);
     setWholeDocument(false);
     setClearOpen(false);
+    editor.closeEditor();
+    check.reset();
+    recognition.reset();
+    sourceFiles.reset();
     resetCancel();
     drag.current = null;
     if (input.current) input.current.value = '';
@@ -312,8 +384,64 @@ export function useEditorViewModel(services: EditorServices) {
       );
     drag.current = null;
   }
+  /** Page drag-and-drop in the grid: the page being dragged, if any. */
+  const startDrag = (id: string) => {
+    drag.current = id;
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+  const dragging = () => drag.current !== null;
 
   const rotateSelected = () => update(rotatePages(pages, selected));
+
+  /** Moves a whole source file up or down in the file order. */
+  const moveFile = (key: string, to: number) => update(moveSource(pages, key, to));
+  const selectFile = (key: string) =>
+    setSelected(new Set(pages.filter((p) => sourceKey(p) === key).map((p) => p.id)));
+  function removeFile(key: string) {
+    const remaining = pages.filter((p) => sourceKey(p) !== key);
+    const count = pages.length - remaining.length;
+    update(remaining);
+    notify(`${count} páginas removidas. Você pode desfazer.`);
+  }
+  const exportFile = (key: string) => {
+    const file = sourceFiles.files.find((f) => f.key === key);
+    if (!file) return;
+    const base = file.name.replace(/\.[^.]+$/, '');
+    void exportActions.exportPages(file.pages, base, 'export', `páginas de ${file.name}`);
+  };
+
+  /** Runs the blank-page check, then lists its suggestions. */
+  async function runBlankCheck() {
+    if (locked.current || !pages.length) return;
+    check.setCheck('blank');
+    await analysis.runAnalysis();
+    const found = latestPages.current.some(
+      (p) => p.verdict && p.verdict.kind !== 'content',
+    );
+    selection.setView(found ? 'suggestions' : 'all');
+  }
+  async function runSignatureCheck() {
+    await check.runSignatureCheck();
+    selection.setView('all');
+  }
+  function closeCheck() {
+    check.setCheck(null);
+    setAnalysisProgress(null);
+    if (selection.view === 'suggestions' || selection.view === 'pending')
+      selection.setView('all');
+  }
+
+  const editor = usePageEditor({
+    pages,
+    selected,
+    commit: (next) => update(next),
+    services,
+    fieldsOf: check.fieldsOf,
+    markSigned: check.markSigned,
+    notify,
+  });
   const duplicateSelected = () =>
     update(duplicatePages(pages, selected, () => crypto.randomUUID()));
   const reversePages = () => update([...pages].reverse());
@@ -357,6 +485,7 @@ export function useEditorViewModel(services: EditorServices) {
     clearSelection: () => setSelected(new Set()),
     previewOpen: preview !== null,
     closePreview,
+    editorOpen: editor.open,
   });
 
   return {
@@ -448,7 +577,9 @@ export function useEditorViewModel(services: EditorServices) {
     inspect,
     closePreview,
     input,
-    drag,
+    startDrag,
+    endDrag,
+    dragging,
     requestCancel,
     pageIndices,
     candidates,
@@ -483,6 +614,24 @@ export function useEditorViewModel(services: EditorServices) {
     navigatePreview,
     reviewPage,
     renderThumbnail,
+    renderPage: services.renderPage,
+    files: sourceFiles.files,
+    originOf: sourceFiles.originOf,
+    moveFile,
+    selectFile,
+    removeFile,
+    exportFile,
+    check: check.check,
+    checkProgress: check.progress,
+    statusOf: check.statusOf,
+    pendingPages: check.pending,
+    signedPages: check.signed,
+    emptyFields: check.emptyFields,
+    runBlankCheck,
+    runSignatureCheck,
+    closeCheck,
+    recognition,
+    editor,
   };
 }
 

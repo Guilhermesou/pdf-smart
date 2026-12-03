@@ -7,12 +7,15 @@ import {
   type ExportProgress,
 } from './runtime';
 import { measureInk, measureInteriorInk } from './detection';
+import { redactions } from './markup';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PageItem, AnalysisProgress, AnalysisOptions } from './types';
 export type { PageItem, Source, AnalysisProgress } from './types';
 import { analyzePages } from './analysis';
 import { SessionResources } from './session-resources';
 import { requestWorker } from './worker-client';
+import { recognizePages } from './recognize';
+import { checkSignatures } from './signatures';
 /** Factory: documents, cache and active jobs belong to this instance alone. */
 export function createPdfSession() {
   const resources = new SessionResources();
@@ -317,6 +320,12 @@ export function createPdfSession() {
   async function exportSources(pages: PageItem[]) {
     const payload = exportPayload(pages, sources);
     const transfer: ArrayBuffer[] = [];
+    for (const [i, ref] of payload.pages.entries()) {
+      const markup = pages[i].markup;
+      if (!ref.source || !markup || !redactions(markup).length) continue;
+      ref.raster = await flattenRedacted(pages[i], markup);
+      transfer.push(ref.raster.jpeg.buffer as ArrayBuffer);
+    }
     const out: Record<string, Blob | Uint8Array> = payload.sources;
     for (const id of Object.keys(out)) {
       const source = sources.get(id);
@@ -326,6 +335,32 @@ export function createPdfSession() {
       transfer.push(bytes.buffer as ArrayBuffer);
     }
     return { pages: payload.pages, sources: out, transfer };
+  }
+  /**
+   * Renders a page with its redactions painted in, so the export carries pixels
+   * instead of the text and images underneath.
+   */
+  async function flattenRedacted(
+    page: PageItem,
+    markup: NonNullable<PageItem['markup']>,
+  ) {
+    const width = Math.min(2600, Math.round(markup.width * 2.4));
+    const canvas = await renderPage({ ...page, rotation: 0 }, width);
+    try {
+      const ctx = canvas.getContext('2d')!;
+      const scale = canvas.width / markup.width;
+      ctx.fillStyle = '#000';
+      for (const mark of redactions(markup))
+        ctx.fillRect(mark.x * scale, mark.y * scale, mark.w * scale, mark.h * scale);
+      const blob = await withAbort(canvasBlob(canvas, 'image/jpeg', 0.9), signal);
+      return {
+        jpeg: new Uint8Array(await blob.arrayBuffer()),
+        width: markup.width,
+        height: markup.height,
+      };
+    } finally {
+      canvas.width = 0;
+    }
   }
   /** Marks the disk files behind `pages` as unreadable; true if a retry can help. */
   function fallBackToMemory(pages: PageItem[], error: unknown) {
@@ -451,6 +486,46 @@ export function createPdfSession() {
     renderThumbnail: (page: PageItem) =>
       resources.run(() => renderThumbnail(page)),
     pageSize: (page: PageItem) => resources.run(() => pageSize(page)),
+    recognizeText: (
+      ...[pages, options, progress, cancel, onPage]: Parameters<
+        typeof recognizePages
+      > extends [infer A, infer B, unknown, infer D, infer E, infer F]
+        ? [A, B, D, E, F]
+        : never
+    ) =>
+      resources.run(() =>
+        recognizePages(
+          pages,
+          options,
+          { renderPage, pageSize, signal },
+          checked(progress),
+          {
+            get current() {
+              return signal.aborted || cancel.current;
+            },
+          },
+          checked(onPage),
+        ),
+      ),
+    checkSignatures: (
+      pages: PageItem[],
+      progress: (index: number, total: number, page: PageItem) => void,
+      cancel: { current: boolean },
+      onPage: Parameters<typeof checkSignatures>[4],
+    ) =>
+      resources.run(() =>
+        checkSignatures(
+          pages,
+          { renderPage, signal },
+          checked(progress),
+          {
+            get current() {
+              return signal.aborted || cancel.current;
+            },
+          },
+          checked(onPage),
+        ),
+      ),
     analyze: (...args: Parameters<typeof analyze>) =>
       resources.run(() => analyze(...args)),
     exportPdf: (...args: Parameters<typeof exportPdf>) =>

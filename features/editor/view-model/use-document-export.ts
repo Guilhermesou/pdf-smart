@@ -279,17 +279,21 @@ export function useDocumentExport({
   }
 
   /** Exports the selected pages when `onlySelected`, otherwise the whole document. */
-  async function download(onlySelected = false) {
-    const source = onlySelected ? selectedPages : pages;
+  function download(onlySelected = false) {
+    return onlySelected
+      ? exportPages(selectedPages, 'selecionadas', 'export-selected', 'páginas selecionadas')
+      : exportPages(pages, 'editado', 'export', 'páginas');
+  }
+
+  /** Exports some pages, in document order, to `<name>-<suffix>.pdf`. */
+  async function exportPages(
+    source: PageItem[],
+    suffix: string,
+    action: EditorAction = 'export',
+    noun = 'páginas',
+  ) {
     if (locked.current || !source.length) return;
-    if (
-      !beginOperation(
-        'export',
-        'Gerando seu PDF…',
-        onlySelected ? 'export-selected' : 'export',
-      )
-    )
-      return;
+    if (!beginOperation('export', 'Gerando seu PDF…', action)) return;
     setAnalysisProgress(null);
     try {
       await paintBeforeWork();
@@ -318,14 +322,11 @@ export function useDocumentExport({
         normalizeA4Enabled,
       );
       setBusy('Salvando PDF…');
-      const saved = await saveBytes(
-        bytes,
-        `${name}-${onlySelected ? 'selecionadas' : 'editado'}.pdf`,
-      );
+      const saved = await saveBytes(bytes, `${name}-${suffix}.pdf`);
       if (saved.status === 'cancelled') notify('Exportação cancelada.');
       else
         notify(
-          `PDF exportado com ${source.length} ${onlySelected ? 'páginas selecionadas' : 'páginas'}.${savedTo(saved)}`,
+          `PDF exportado com ${source.length} ${noun}.${savedTo(saved)}`,
           'success',
         );
     } catch (e) {
@@ -370,5 +371,6 @@ export function useDocumentExport({
     splitByBlankSeparators,
     compressPdf,
     download,
+    exportPages,
   };
 }

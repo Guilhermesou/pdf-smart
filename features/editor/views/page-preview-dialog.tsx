@@ -6,7 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
-import { labels } from './labels';
+import { verdictLabel } from './labels';
 import type { EditorViewModel } from '../view-model/use-editor-view-model';
 type Props = {
   model: Pick<
@@ -26,6 +26,7 @@ type Props = {
     | 'reviewIndex'
     | 'navigatePreview'
     | 'reviewPage'
+    | 'editor'
   >;
 };
 export function PagePreviewDialog({ model }: Props) {
@@ -45,6 +46,7 @@ export function PagePreviewDialog({ model }: Props) {
     reviewIndex,
     navigatePreview,
     reviewPage,
+    editor,
   } = model;
   return (
     <>
@@ -80,7 +82,9 @@ export function PagePreviewDialog({ model }: Props) {
                 ? ' sugestões'
                 : view === 'results'
                   ? ' resultados'
-                  : ' páginas'}
+                  : view === 'pending'
+                    ? ' pendentes'
+                    : ' páginas'}
             </span>
             <button
               className="secondary"
@@ -110,10 +114,21 @@ export function PagePreviewDialog({ model }: Props) {
             {previewPageId && selected.has(previewPageId) && (
               <span>Selecionada para exclusão</span>
             )}
+            <button
+              className="btn-primary"
+              disabled={!!busy || !previewPageId}
+              onClick={() => {
+                const id = previewPageId;
+                closePreview();
+                if (id) editor.openEditor(undefined, id);
+              }}
+            >
+              Editar página
+            </button>
           </div>
           {previewInfo && (
             <div className="preview-diagnostics">
-              <strong>{labels[previewInfo.kind]}</strong>
+              <strong>{verdictLabel(previewInfo)}</strong>
               <p>{previewInfo.reason}</p>
               <p>
                 Marcas visuais: {(previewInfo.ink * 100).toFixed(3)}% · OCR:{' '}

@@ -88,16 +88,24 @@ export type ExportPageRef = {
   source: string | null;
   index: number;
   rotation: number;
+  markup?: import('./markup').Markup;
+  textLayer?: import('./markup').TextLayer;
+  /** The page flattened to an image, used when it has redactions. */
+  raster?: { jpeg: Uint8Array; width: number; height: number };
 };
 export function exportPayload(
   pages: ExportPageRef[],
   sources: Map<string, { file: Blob }>,
 ) {
-  const refs = pages.map(({ source, index, rotation }) => ({
-    source,
-    index,
-    rotation,
-  }));
+  const refs: ExportPageRef[] = pages.map(
+    ({ source, index, rotation, markup, textLayer }) => ({
+      source,
+      index,
+      rotation,
+      ...(markup?.items.length ? { markup } : {}),
+      ...(textLayer?.words.length ? { textLayer } : {}),
+    }),
+  );
   const files: Record<string, Blob> = {};
   for (const page of refs)
     if (page.source && !files[page.source]) {
