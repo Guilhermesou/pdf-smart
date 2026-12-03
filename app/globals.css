@@ -466,6 +466,22 @@ body {
 .dark .tool-dialog .tool-hint {
   color: #707b88;
 }
+.dark .merge-item {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--foreground);
+}
+.dark .merge-item.drop-target {
+  border-color: #72cf93;
+  box-shadow: 0 0 0 1px #72cf93;
+}
+.dark .merge-item small,
+.dark .merge-grip {
+  color: #8d98a5;
+}
+.dark .merge-action:hover:not(:disabled) {
+  background: var(--muted);
+}
 
 /* Inspector */
 .dark .inspector {
@@ -1496,6 +1512,101 @@ footer,
 }
 .tool-dialog .tool-hint {
   font-size: 12px;
+}
+.merge-dialog {
+  max-width: 600px !important;
+}
+.merge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(55vh, 440px);
+  overflow-y: auto;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.merge-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid #d5ddd8;
+  border-radius: 6px;
+  background: white;
+  font-size: 13px;
+  color: #34493c;
+  cursor: grab;
+  user-select: none;
+}
+.merge-item.dragging {
+  opacity: 0.45;
+}
+.merge-item.drop-target {
+  border-color: #366747;
+  box-shadow: 0 0 0 1px #366747;
+}
+.merge-grip {
+  flex: none;
+  color: #9aa6a0;
+}
+.merge-position {
+  flex: none;
+  min-width: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.merge-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.merge-item small {
+  flex: none;
+  color: #6b7a72;
+  font-size: 12px;
+}
+.merge-action {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+}
+.merge-action:hover:not(:disabled) {
+  background: #e5eee8;
+}
+.merge-action:disabled {
+  opacity: 0.3;
+}
+.merge-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.merge-footer .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.merge-buttons {
+  display: flex;
+  gap: 8px;
+}
+.merge-buttons .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 .split-every {
   display: flex;

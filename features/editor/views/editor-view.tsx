@@ -44,6 +44,7 @@ import type { EditorViewModel } from '../view-model/use-editor-view-model';
 import { AnalysisProgressPanel } from './analysis-progress-panel';
 import { AnalysisSettings } from './analysis-settings';
 import { ExportDialog } from './export-dialog';
+import { MergeOrderDialog } from './merge-order-dialog';
 import { PagePreviewDialog } from './page-preview-dialog';
 import type { PageItem } from '@/lib/pdf/types';
 
@@ -248,7 +249,7 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         accept=".pdf,application/pdf,image/png,image/jpeg,image/webp,image/bmp,.png,.jpg,.jpeg,.webp,.bmp"
         multiple
         hidden
-        onChange={(e) => void openFiles(e.target.files)}
+        onChange={(e) => openFiles(e.target.files)}
       />
       <div className="workspace-tools" aria-label="Ferramentas de PDF">
         <span className="tool-current">
@@ -305,7 +306,7 @@ export function EditorView({ model }: { model: EditorViewModel }) {
             if (e.dataTransfer.files.length) {
               e.preventDefault();
               setDragOver(false);
-              void openFiles(e.dataTransfer.files);
+              openFiles(e.dataTransfer.files);
             }
           }}
         >
@@ -778,6 +779,7 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         <AnalysisSettings model={model} />
       </div>
       <ExportDialog model={model} />
+      <MergeOrderDialog model={model} />
       <footer>
         FEITO PARA DOCUMENTOS REAIS.<span>Organizar. Revisar. Resolver.</span>
       </footer>

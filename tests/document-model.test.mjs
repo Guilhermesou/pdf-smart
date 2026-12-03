@@ -149,3 +149,14 @@ test('files are merged in natural file-name order, whatever order they arrive in
   orderFilesForMerge(input);
   assert.deepEqual(input.map((f) => f.name), ['b.pdf', 'a.pdf']);
 });
+
+test('moveItem reorders the merge list and ignores out-of-range moves', async () => {
+  const { moveItem } = await import('../features/editor/model/document.ts');
+  const list = ['a', 'b', 'c', 'd'];
+  assert.deepEqual(moveItem(list, 0, 2), ['b', 'c', 'a', 'd']);
+  assert.deepEqual(moveItem(list, 3, 0), ['d', 'a', 'b', 'c']);
+  assert.equal(moveItem(list, 0, 4), list);
+  assert.equal(moveItem(list, -1, 1), list);
+  assert.equal(moveItem(list, 1, 1), list);
+  assert.deepEqual(list, ['a', 'b', 'c', 'd']);
+});

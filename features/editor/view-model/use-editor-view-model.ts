@@ -13,11 +13,14 @@ import {
   rotatePages,
   duplicatePages,
   orderFilesForMerge,
+  moveItem,
 } from '../model/document';
 import { paintBeforeWork } from '@/lib/pdf/runtime';
 import { isImageFile, convertImageToPdf } from '@/lib/pdf/image-import';
 import type { EditorServices } from '../model/editor-services';
 import type { PageItem } from '@/lib/pdf/types';
+
+export type MergeItem = { id: string; name: string; file: File };
 
 export function useEditorViewModel(services: EditorServices) {
   const {
@@ -51,6 +54,8 @@ export function useEditorViewModel(services: EditorServices) {
   const [clearOpen, setClearOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [name, setName] = useState('documento');
+  /** Files waiting for the user to confirm their merge order. */
+  const [mergeQueue, setMergeQueue] = useState<MergeItem[] | null>(null);
 
   const {
     previewPageId,
@@ -156,10 +161,43 @@ export function useEditorViewModel(services: EditorServices) {
       return n;
     });
 
-  async function openFiles(files: FileList | File[] | null) {
+  /** Several files go through the merge-order list first; one file opens at once. */
+  function openFiles(files: FileList | File[] | null) {
     if (!files?.length || locked.current) return;
+    const list = Array.from(files);
+    if (input.current) input.current.value = '';
+    if (list.length === 1) {
+      void importFiles(list);
+      return;
+    }
+    setMergeQueue(
+      orderFilesForMerge(
+        list.map((file) => ({
+          id: crypto.randomUUID(),
+          name: file.name,
+          file,
+        })),
+      ),
+    );
+  }
+
+  const moveMergeFile = (from: number, to: number) =>
+    setMergeQueue((queue) => queue && moveItem(queue, from, to));
+  const removeMergeFile = (id: string) =>
+    setMergeQueue((queue) => queue && queue.filter((item) => item.id !== id));
+  const sortMergeQueueByName = () =>
+    setMergeQueue((queue) => queue && orderFilesForMerge(queue));
+  const cancelMerge = () => setMergeQueue(null);
+  function confirmMerge() {
+    if (!mergeQueue?.length) return;
+    const ordered = mergeQueue.map((item) => item.file);
+    setMergeQueue(null);
+    void importFiles(ordered);
+  }
+
+  async function importFiles(ordered: File[]) {
+    if (!ordered.length || locked.current) return;
     if (!beginOperation('import', 'Abrindo documentos…')) return;
-    const ordered = orderFilesForMerge(files);
     setAnalysisProgress(null);
     setMessage('');
     const added: PageItem[] = [];
@@ -195,8 +233,7 @@ export function useEditorViewModel(services: EditorServices) {
       }
       setPages([...pages, ...added]);
       if (added.length) {
-        if (!pages.length)
-          setName(ordered[0].name.replace(/\.[^.]+$/i, ''));
+        if (!pages.length) setName(ordered[0].name.replace(/\.[^.]+$/i, ''));
         documentModel.commit([...pages, ...added], pages);
         setFilter(false);
       }
@@ -414,6 +451,12 @@ export function useEditorViewModel(services: EditorServices) {
     redo,
     toggle,
     openFiles,
+    mergeQueue,
+    moveMergeFile,
+    removeMergeFile,
+    sortMergeQueueByName,
+    cancelMerge,
+    confirmMerge,
     addBlank,
     clearDocument,
     remove,

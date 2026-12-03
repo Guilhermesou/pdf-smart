@@ -95,6 +95,21 @@ export function movePage(
   next.splice(destination, 0, page);
   return next;
 }
+/** Moves one item to a new position; out-of-range moves leave the list as is. */
+export function moveItem<T>(items: T[], from: number, to: number): T[] {
+  if (
+    from < 0 ||
+    from >= items.length ||
+    to < 0 ||
+    to >= items.length ||
+    from === to
+  )
+    return items;
+  const next = [...items];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
 export function rotatePages(pages: PageItem[], selected: Set<string>) {
   return pages.map((page) =>
     selected.has(page.id)
@@ -124,5 +139,7 @@ const fileNameOrder = new Intl.Collator('pt-BR', {
 export function orderFilesForMerge<T extends { name: string }>(
   files: Iterable<T>,
 ): T[] {
-  return Array.from(files).sort((a, b) => fileNameOrder.compare(a.name, b.name));
+  return Array.from(files).sort((a, b) =>
+    fileNameOrder.compare(a.name, b.name),
+  );
 }
