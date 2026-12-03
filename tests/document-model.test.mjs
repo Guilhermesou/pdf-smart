@@ -130,3 +130,22 @@ test('rotation and duplication preserve shared sources and change only selected 
   assert.equal(duplicated[2].thumb, pages[1].thumb);
   assert.equal(duplicated[2].rotation, 270);
 });
+
+test('files are merged in natural file-name order, whatever order they arrive in', async () => {
+  const { orderFilesForMerge } = await import(
+    '../features/editor/model/document.ts'
+  );
+  const names = (files) => orderFilesForMerge(files).map((f) => f.name);
+  assert.deepEqual(
+    names([
+      { name: 'parte 10.pdf' },
+      { name: 'Parte 2.pdf' },
+      { name: 'parte 1.pdf' },
+      { name: 'anexo.png' },
+    ]),
+    ['anexo.png', 'parte 1.pdf', 'Parte 2.pdf', 'parte 10.pdf'],
+  );
+  const input = [{ name: 'b.pdf' }, { name: 'a.pdf' }];
+  orderFilesForMerge(input);
+  assert.deepEqual(input.map((f) => f.name), ['b.pdf', 'a.pdf']);
+});

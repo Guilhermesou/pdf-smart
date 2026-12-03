@@ -111,3 +111,18 @@ export function duplicatePages(
     selected.has(page.id) ? [page, { ...page, id: createId() }] : [page],
   );
 }
+
+const fileNameOrder = new Intl.Collator('pt-BR', {
+  numeric: true,
+  sensitivity: 'base',
+});
+/**
+ * File pickers and drag-and-drop hand files over in no guaranteed order
+ * (macOS WebView follows click order or the dragged item). Merging follows
+ * the file names instead, with natural numbering: "2" before "10".
+ */
+export function orderFilesForMerge<T extends { name: string }>(
+  files: Iterable<T>,
+): T[] {
+  return Array.from(files).sort((a, b) => fileNameOrder.compare(a.name, b.name));
+}

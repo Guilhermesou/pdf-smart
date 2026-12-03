@@ -8,7 +8,12 @@ import { useDocumentAnalysis } from './use-document-analysis';
 import { usePageSelection } from './use-page-selection';
 import { useDocumentExport } from './use-document-export';
 import { useEditorKeyboard } from './use-editor-keyboard';
-import { movePage, rotatePages, duplicatePages } from '../model/document';
+import {
+  movePage,
+  rotatePages,
+  duplicatePages,
+  orderFilesForMerge,
+} from '../model/document';
 import { paintBeforeWork } from '@/lib/pdf/runtime';
 import { isImageFile, convertImageToPdf } from '@/lib/pdf/image-import';
 import type { EditorServices } from '../model/editor-services';
@@ -154,6 +159,7 @@ export function useEditorViewModel(services: EditorServices) {
   async function openFiles(files: FileList | File[] | null) {
     if (!files?.length || locked.current) return;
     if (!beginOperation('import', 'Abrindo documentos…')) return;
+    const ordered = orderFilesForMerge(files);
     setAnalysisProgress(null);
     setMessage('');
     const added: PageItem[] = [];
@@ -161,7 +167,7 @@ export function useEditorViewModel(services: EditorServices) {
     const errors: string[] = [];
     try {
       await paintBeforeWork();
-      for (const rawFile of Array.from(files)) {
+      for (const rawFile of ordered) {
         let file = rawFile;
         if (isImageFile(file)) {
           try {
@@ -190,7 +196,7 @@ export function useEditorViewModel(services: EditorServices) {
       setPages([...pages, ...added]);
       if (added.length) {
         if (!pages.length)
-          setName(Array.from(files)[0].name.replace(/\.[^.]+$/i, ''));
+          setName(ordered[0].name.replace(/\.[^.]+$/i, ''));
         documentModel.commit([...pages, ...added], pages);
         setFilter(false);
       }
