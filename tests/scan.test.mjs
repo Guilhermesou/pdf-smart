@@ -1,3 +1,4 @@
+import './register-types.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scanRegion, scanNeedsReview } from '../lib/pdf/scan.ts';
@@ -86,4 +87,53 @@ test('partial binding and paired right punch holes do not obscure a sparse verso
   ctx.fillRect(230, 780, 300, 35);
   s = metrics();
   assert.equal(scanNeedsReview('OCR', s.ink, s.boxArea, true), false);
+});
+
+test('tilted binding edge does not inflate the stamp box on a stamped verso', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const c = createCanvas(1500, 2136), ctx = c.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1500, 2136);
+  // Binding strip whose right edge drifts right in the lower half, with a shadow line.
+  ctx.fillStyle = '#d98b4a'; ctx.fillRect(0, 440, 280, 1310);
+  ctx.fillStyle = '#555'; ctx.fillRect(284, 1150, 6, 600);
+  // Isolated, rotated “EM BRANCO” line.
+  ctx.save(); ctx.translate(780, 1100); ctx.rotate(-Math.PI / 3);
+  ctx.fillStyle = '#444'; ctx.font = 'bold 50px Arial'; ctx.fillText('EM BRANCO', -140, 0);
+  ctx.restore();
+  const s = scanRegion(ctx.getImageData(0, 0, 1500, 2136).data, 1500, 2136);
+  assert.ok(s.boxArea < 0.1, `boxArea ${s.boxArea}`);
+  assert.equal(scanNeedsReview('', s.ink, s.boxArea, true), true);
+  assert.equal(s.roundSeal, false);
+  assert.ok(s.elongation > 2);
+});
+
+test('round protocol seal is kept as content even when OCR cannot read it', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const { evaluatePage } = await import('../lib/pdf/evaluate-page.ts');
+  const c = createCanvas(1500, 2145), ctx = c.getContext('2d');
+  ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1500, 2145);
+  ctx.strokeStyle = '#1d2448'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(450, 240, 140, 0, Math.PI * 2); ctx.stroke();
+  for (const y of [190, 240, 290]) { ctx.beginPath(); ctx.moveTo(360, y); ctx.lineTo(560, y + 30); ctx.stroke(); }
+  const s = scanRegion(ctx.getImageData(0, 0, 1500, 2145).data, 1500, 2145);
+  assert.equal(scanNeedsReview('', s.ink, s.boxArea, true), true);
+  assert.equal(s.roundSeal, true);
+  const page = { text: '', ink: 0.02 };
+  const evidence = { text: 'ea', ink: 0.02, tolerance: 0.003, confidence: 49, ocrStatus: 'done', scanReview: true, scanMetrics: s };
+  assert.equal(evaluatePage(page, evidence).kind, 'content');
+  // A seal that OCR reads as “EM BRANCO” is still a blank-stamp suggestion.
+  assert.notEqual(evaluatePage(page, { ...evidence, text: 'EM BRANCO', confidence: 90 }).kind, 'content');
+  // An elongated mark (line or signature) keeps the review suggestion.
+  assert.equal(evaluatePage(page, { ...evidence, scanMetrics: { ...s, roundSeal: false } }).kind, 'sparse');
+});
+
+test('worn “EM BRANCO” read from a reviewed crop is a stamp; binding ink does not block it', async () => {
+  const { evaluatePage } = await import('../lib/pdf/evaluate-page.ts');
+  const { classify } = await import('../lib/pdf/detection.ts');
+  const evidence = { text: '— FrBRÁNCO', ink: 0.11, tolerance: 0.003, confidence: 0, ocrStatus: 'done', scanReview: true, scanMetrics: { ink: 0.0016, paleInk: 0.007, roundSeal: false } };
+  assert.equal(evaluatePage({ text: '', ink: 0.11 }, evidence).kind, 'stamp');
+  // Outside scan review the worn reading is ordinary text.
+  assert.equal(classify('Cor: BRANCO', 0.01, 0.003, 90).kind, 'content');
+  assert.equal(classify('FR BRANCO', 0.01, 0.003, 90).kind, 'content');
+  assert.equal(classify('FR BRANCO', 0.01, 0.003, 0, { reviewed: true }).kind, 'stamp');
 });

@@ -100,12 +100,22 @@ export function scanRegion(
     b.x0 > width * 0.86 && b.x1 - b.x0 < width * 0.045 &&
     b.y1 - b.y0 < height * 0.035 && b.group.count / area < 0.0015 &&
     b.group.count / ((b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1)) > 0.3);
+  const discard = (group: { tiles: Set<number>; count: number }) => {
+    for (const tile of group.tiles) tiles[tile] = 0;
+    count -= group.count;
+    groups.splice(groups.indexOf(group), 1);
+  };
   for (const hole of holes) {
     if (!holes.some(other => other !== hole && Math.abs(other.x0 - hole.x0) < width * 0.025 && Math.abs(other.y0 - hole.y0) > height * 0.12)) continue;
-    for (const tile of hole.group.tiles) tiles[tile] = 0;
-    count -= hole.group.count;
-    groups.splice(groups.indexOf(hole.group), 1);
+    discard(hole.group);
   }
+  // A tilted or shadowed binding leaves a long, thin edge line just past the
+  // detected strip. Only drop it when a binding strip was actually found.
+  if (left > Math.floor(width * 0.12))
+    for (const edge of groups.map(group => ({ group, ...bounds(group) })).filter(b =>
+      b.x0 < left + width * 0.03 && b.x1 - b.x0 < width * 0.03 &&
+      b.y1 - b.y0 > height * 0.15))
+      discard(edge.group);
   const ink = count / area;
   groups.sort((a, b) => b.count - a.count);
   const dominant = groups[0],
@@ -145,16 +155,33 @@ export function scanRegion(
     syy += sumYY[tile];
     sxy += sumXY[tile];
   }
-  const axis = n
-    ? (0.5 *
-        Math.atan2(
-          2 * (sxy - (sx * sy) / n),
-          sxx - (sx * sx) / n - (syy - (sy * sy) / n),
-        ) *
-        180) /
-      Math.PI
-    : 0;
-  return { ink, box, boxArea, paleInk: paleCount / area, outsideInk, axis };
+  const cxx = n ? sxx / n - (sx / n) ** 2 : 0,
+    cyy = n ? syy / n - (sy / n) ** 2 : 0,
+    cxy = n ? sxy / n - (sx / n) * (sy / n) : 0;
+  const axis = n ? (0.5 * Math.atan2(2 * cxy, cxx - cyy) * 180) / Math.PI : 0;
+  // Ratio of the principal spreads: ~1 for a round seal, well above 2 for a
+  // single stamped line such as “EM BRANCO” or a signature stroke.
+  const spread = Math.sqrt(((cxx - cyy) / 2) ** 2 + cxy ** 2),
+    major = (cxx + cyy) / 2 + spread,
+    minor = (cxx + cyy) / 2 - spread;
+  const elongation = minor > 0 ? Math.sqrt(major / minor) : Infinity;
+  // A stamp-sized, roughly circular mark (protocol/folio seal) is page content.
+  const roundSeal =
+    !!box &&
+    elongation < 1.5 &&
+    Math.min(box.width, box.height) >= width * 0.1 &&
+    box.width / box.height > 0.75 &&
+    box.width / box.height < 1.33;
+  return {
+    ink,
+    box,
+    boxArea,
+    paleInk: paleCount / area,
+    outsideInk,
+    axis,
+    elongation,
+    roundSeal,
+  };
 }
 export function scanNeedsReview(
   nativeText: string,
@@ -165,8 +192,9 @@ export function scanNeedsReview(
   return (inspectExtractedText || !nativeText.trim()) && ink < 0.012 && boxArea < 0.2;
 }
 
+/** OCR of an isolated stamp crop reads as “EM BRANCO”; a worn stamp may lose “EM”. */
 export function hasBlankStamp(text: string) {
-  return /\bE\s*M\s*B\s*R\s*A\s*N\s*C\s*[O0]\b/i.test(text);
+  return /B\s*R\s*[AÁÀÂÃ]\s*N\s*C\s*[O0Ó]\b/i.test(text);
 }
 export function looksLikeBleedThrough(
   review: boolean,

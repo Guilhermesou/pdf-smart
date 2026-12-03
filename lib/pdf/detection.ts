@@ -36,18 +36,31 @@ export function shouldRunOcr(text: string, ink: number) {
     ink < 0.18
   );
 }
+const blankStamp = /\bE\s*M\s*B\s*R\s*A\s*N\s*C\s*[O0]\b/g;
+// A worn stamp often loses “EM”: OCR of the isolated crop then yields
+// “FR BRANCO”, “FRBRANCO” or only “BRANCO”. Used only for reviewed crops.
+const wornBlankStamp = /\b(?:[A-Z]{1,3}\s*)?B\s*R\s*A\s*N\s*C\s*[O0]\b/g;
 export function classify(
   text: string,
   ink: number,
   tolerance: number,
   ocrConfidence = 100,
+  {
+    // Ink used to judge an “EM BRANCO” stamp; scan review passes the ink of
+    // the reviewed region so a binding strip does not hide a stamped verso.
+    stampInk = ink,
+    // Text came from OCR of an isolated, concentrated mark: accept a worn
+    // stamp reading and do not require high confidence for it.
+    reviewed = false,
+  }: { stampInk?: number; reviewed?: boolean } = {},
 ): Verdict {
   const t = normalize(withoutPageNumbers(text)).replace(
-      /\bE\s*M\s*B\s*R\s*A\s*N\s*C\s*[O0]\b/g,
+      reviewed ? wornBlankStamp : blankStamp,
       'EM BRANCO',
     ),
-    residual = t.replace(/\bEM\s+BRANCO\b/g, '').trim();
-  if (t.includes('EM BRANCO') && !residual && ink < 0.05 && ocrConfidence >= 65)
+    residual = t.replace(/\bEM\s+BRANCO\b/g, '').trim(),
+    confident = reviewed || ocrConfidence >= 65;
+  if (t.includes('EM BRANCO') && !residual && stampInk < 0.05 && confident)
     return {
       kind: 'stamp',
       reason: 'Somente “EM BRANCO” reconhecido. Confira a imagem.',
@@ -56,8 +69,8 @@ export function classify(
   if (
     t.includes('EM BRANCO') &&
     residual.length <= 12 &&
-    ink < 0.025 &&
-    ocrConfidence >= 65
+    stampInk < 0.025 &&
+    confident
   )
     return {
       kind: 'sparse',

@@ -94,7 +94,9 @@ export async function analyzePages(
         ? 'not-needed'
         : 'disabled';
       let scanReview = false;
-      let scanMetrics: { ink: number; paleInk: number } | undefined;
+      let scanMetrics:
+        | { ink: number; paleInk: number; roundSeal?: boolean }
+        | undefined;
       const key = `${p.source}:${p.index}`;
       const cached = (options.bypassCache ? undefined : cache.get(key)) ?? {};
       let reused = false;

@@ -1,5 +1,5 @@
 import { classify, withoutPageNumbers, type Verdict } from './detection';
-import { looksLikeBleedThrough } from './scan';
+import { hasBlankStamp, looksLikeBleedThrough } from './scan';
 import type { PageItem } from './types';
 export function evaluatePage(
   page: PageItem,
@@ -10,7 +10,7 @@ export function evaluatePage(
     confidence: number;
     ocrStatus: Verdict['ocrStatus'];
     scanReview: boolean;
-    scanMetrics?: { ink: number; paleInk: number };
+    scanMetrics?: { ink: number; paleInk: number; roundSeal?: boolean };
   },
 ): Verdict {
   const {
@@ -23,13 +23,28 @@ export function evaluatePage(
     scanMetrics,
   } = evidence;
   const verdict: Verdict = {
-    ...classify(text, ink, tolerance, confidence),
+    ...classify(text, ink, tolerance, confidence, {
+      stampInk:
+        scanReview && scanMetrics ? Math.min(ink, scanMetrics.ink) : ink,
+      reviewed: scanReview && ocrStatus === 'done',
+    }),
     ocrStatus,
     recognizedText: text.slice(0, 500),
     darkInk: scanMetrics?.ink,
     paleInk: scanMetrics?.paleInk,
   };
-  if (scanReview && verdict?.kind === 'content') {
+  // A round protocol/folio seal (e.g. “Fls.”/“Processo”) numbers the sheet:
+  // keep it even when OCR cannot read the curved text.
+  const seal =
+    scanReview &&
+    !!scanMetrics?.roundSeal &&
+    verdict.kind !== 'stamp' &&
+    !hasBlankStamp(text);
+  if (seal) {
+    verdict.kind = 'content';
+    verdict.reason =
+      'Carimbo circular (protocolo ou numeração de folha) presente.';
+  } else if (scanReview && verdict?.kind === 'content') {
     verdict.kind = 'sparse';
     verdict.reason =
       'Poucas marcas escuras concentradas, compatíveis com carimbo ou assinatura. OCR inconclusivo; revise a página inteira.';
@@ -37,6 +52,7 @@ export function evaluatePage(
   if (
     verdict &&
     verdict.kind !== 'stamp' &&
+    !seal &&
     scanMetrics &&
     looksLikeBleedThrough(scanReview, scanMetrics.ink, scanMetrics.paleInk)
   ) {
