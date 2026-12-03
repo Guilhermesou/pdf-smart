@@ -1,5 +1,6 @@
 import {
   canvasBlob,
+  isUnreadableFileError,
   withAbort,
   paintBeforeWork,
   exportPayload,
@@ -308,6 +309,37 @@ export function createPdfSession() {
       signal,
     );
   }
+  /**
+   * Sources are read from disk by default, so open PDFs cost no extra memory. When a
+   * file was moved, rewritten or lost its WebView permission, the bytes PDF.js
+   * already holds are copied for this export only and transferred, not cloned.
+   */
+  async function exportSources(pages: PageItem[]) {
+    const payload = exportPayload(pages, sources);
+    const transfer: ArrayBuffer[] = [];
+    const out: Record<string, Blob | Uint8Array> = payload.sources;
+    for (const id of Object.keys(out)) {
+      const source = sources.get(id);
+      if (!source?.unreadable) continue;
+      const bytes = await withAbort(source.doc.getData(), signal);
+      out[id] = bytes;
+      transfer.push(bytes.buffer as ArrayBuffer);
+    }
+    return { pages: payload.pages, sources: out, transfer };
+  }
+  /** Marks the disk files behind `pages` as unreadable; true if a retry can help. */
+  function fallBackToMemory(pages: PageItem[], error: unknown) {
+    if (!isUnreadableFileError(error)) return false;
+    let changed = false;
+    for (const page of pages) {
+      const source = page.source ? sources.get(page.source) : undefined;
+      if (source && !source.unreadable) {
+        source.unreadable = true;
+        changed = true;
+      }
+    }
+    return changed;
+  }
   async function exportPdf(
     pages: PageItem[],
     onProgress?: (progress: ExportProgress) => void,
@@ -315,7 +347,7 @@ export function createPdfSession() {
     numbering?: import('./worker-protocol').PageNumberingOptions,
     watermark?: import('./worker-protocol').WatermarkOptions,
     normalizeA4?: boolean,
-  ) {
+  ): Promise<Uint8Array> {
     await paintBeforeWork();
     resources.assertOpen();
     const worker =
@@ -324,21 +356,31 @@ export function createPdfSession() {
         type: 'module',
       });
     try {
+      const { transfer, ...payload } = await exportSources(pages);
       const response = await requestWorker(
         worker,
         {
           type: 'export',
-          ...exportPayload(pages, sources),
+          ...payload,
           reuseSource: !!sharedWorker,
           numbering,
           watermark,
           normalizeA4,
         },
-        { signal, expected: 'result', progress: checked(onProgress) },
+        {
+          signal,
+          expected: 'result',
+          progress: checked(onProgress),
+          transfer,
+        },
       );
       if (response.type !== 'result')
         throw new Error('Resultado de exportação indisponível.');
       return response.bytes;
+    } catch (error) {
+      // A shared worker was terminated by the failure; its owner retries with a new one.
+      if (sharedWorker || !fallBackToMemory(pages, error)) throw error;
+      return exportPdf(pages, onProgress, undefined, numbering, watermark, normalizeA4);
     } finally {
       if (!sharedWorker) worker.terminate();
     }
@@ -363,25 +405,33 @@ export function createPdfSession() {
   async function exportPdfParts(
     pages: PageItem[],
     every: number,
-    onPart: (bytes: Uint8Array, part: number) => void,
+    onPart: (bytes: Uint8Array, part: number) => void | Promise<unknown>,
     onProgress?: (progress: ExportProgress, part: number) => void,
   ) {
     if (!Number.isSafeInteger(every) || every < 1)
       throw new Error('Divisão inválida.');
     resources.assertOpen();
-    const worker = new Worker(new URL('./export.worker.ts', import.meta.url), {
-      type: 'module',
-    });
+    const createWorker = () =>
+      new Worker(new URL('./export.worker.ts', import.meta.url), {
+        type: 'module',
+      });
+    let worker = createWorker();
     try {
       for (let start = 0; start < pages.length; start += every) {
         const part = Math.floor(start / every) + 1;
-        const bytes = await exportPdf(
-          pages.slice(start, start + every),
-          (progress) => onProgress?.(progress, part),
-          worker,
-        );
+        const slice = pages.slice(start, start + every);
+        const progress = (value: ExportProgress) => onProgress?.(value, part);
+        let bytes: Uint8Array;
+        try {
+          bytes = await exportPdf(slice, progress, worker);
+        } catch (error) {
+          if (!fallBackToMemory(slice, error)) throw error;
+          worker = createWorker();
+          bytes = await exportPdf(slice, progress, worker);
+        }
         resources.assertOpen();
-        onPart(bytes, part);
+        // Awaited so native save dialogs open one at a time, and save errors surface.
+        await onPart(bytes, part);
       }
     } finally {
       worker.terminate();

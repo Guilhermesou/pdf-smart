@@ -21,8 +21,6 @@ type Props = {
     | 'setIgnoreBorders'
     | 'scanMode'
     | 'setScanMode'
-    | 'ocrEngine'
-    | 'setOcrEngine'
     | 'bypassCache'
     | 'setBypassCache'
     | 'settingsOpen'
@@ -58,8 +56,6 @@ export function AnalysisSettings({ model }: Props) {
     setIgnoreBorders,
     scanMode,
     setScanMode,
-    ocrEngine,
-    setOcrEngine,
     bypassCache,
     setBypassCache,
     settingsOpen,
@@ -92,32 +88,18 @@ export function AnalysisSettings({ model }: Props) {
             Ajuste a detecção. Nenhuma página é removida automaticamente.
           </SheetDescription>
           <div className="setting">
-            <label htmlFor="ocr-engine">Motor de OCR</label>
-            <select
-              id="ocr-engine"
-              disabled={!!busy}
-              value={ocrEngine}
-              onChange={(e) =>
-                setOcrEngine(e.target.value as 'auto' | 'tesseract')
-              }
-            >
-              <option value="auto">Automático (Apple Vision no app Mac)</option>
-              <option value="tesseract">Tesseract — comparação</option>
-            </select>
-          </div>
-          <div className="setting">
             <div>
-              <strong>Comparar sem cache</strong>
+              <strong>Refazer leituras</strong>
               <span>
-                Refaz as leituras. Use a mesma seleção e configurações nos dois
-                motores; compare também as sugestões.
+                Ignora os resultados guardados desta sessão e lê todas as
+                páginas novamente.
               </span>
             </div>
             <Switch
               checked={bypassCache}
               onCheckedChange={setBypassCache}
               disabled={!!busy}
-              aria-label="Comparar sem cache"
+              aria-label="Refazer leituras"
             />
           </div>
           <div className="setting">

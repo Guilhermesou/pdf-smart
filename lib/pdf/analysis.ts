@@ -95,10 +95,7 @@ export async function analyzePages(
         : 'disabled';
       let scanReview = false;
       let scanMetrics: { ink: number; paleInk: number } | undefined;
-      const key =
-        options.ocrEngine === 'tesseract'
-          ? `${p.source}:tesseract:${p.index}`
-          : `${p.source}:${p.index}`;
+      const key = `${p.source}:${p.index}`;
       const cached = (options.bypassCache ? undefined : cache.get(key)) ?? {};
       let reused = false;
       let text = p.text,
@@ -157,7 +154,6 @@ export async function analyzePages(
               try {
                 worker = await createOcrWorker(
                   (stage, percent) => detail(stage, percent),
-                  options.ocrEngine,
                   signal,
                 );
               } finally {

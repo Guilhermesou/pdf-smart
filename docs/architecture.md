@@ -18,7 +18,7 @@ flowchart TD
   VM --> Ports[EditorServices: contrato]
   Adapters --> Ports
   Adapters --> Engine[PDF.js, pdf-lib e workers]
-  Engine --> OCR[Apple Vision via Tauri / Tesseract]
+  Engine --> OCR[Tesseract/WASM local]
 ```
 
 ## Responsabilidades e dependências
@@ -33,7 +33,7 @@ flowchart TD
 | `hooks/use-page-preview.ts` | Gerenciar requisições e recursos da ampliação | Receber a função de renderização; invalidar respostas antigas |
 | `lib/platform/` | Adaptar serviços e downloads do navegador/WebView | Ser substituível sem mudar as regras do editor |
 | `lib/pdf/` | Importar, renderizar, analisar, exportar e comprimir | Manter classificação separada do OCR e da renderização |
-| `src-tauri/` | IPC e ciclo de vida do OCR Swift | Validar entradas e impor prazo ao processo |
+| `src-tauri/` | Diálogo nativo de salvar (`save_pdf`) | Validar entradas; não processar PDFs |
 
 `useDocumentBridge` isola o registro WebMCP e o aviso de saída. `useEditorOperation` concentra o bloqueio síncrono, o estado ocupado e o pedido de cancelamento. O cancelamento continua ocorrendo entre páginas; não promete interromper imediatamente uma leitura em andamento.
 
@@ -49,7 +49,7 @@ flowchart TD
 
 ## Pontos preservados
 
-Classificação e regras de scan já estavam separadas em módulos específicos. Exportação e compressão usam workers, transportam referências mínimas e limitam imagens em voo. O cache é limitado e não guarda buffers completos de OCR. O OCR nativo tem watchdog e alternativa local. Essas escolhas foram mantidas.
+Classificação e regras de scan já estavam separadas em módulos específicos. Exportação e compressão usam workers, transportam referências mínimas e limitam imagens em voo. O cache é limitado e não guarda buffers completos de OCR. Essas escolhas foram mantidas. (O OCR nativo Apple Vision foi removido depois; o Tesseract local é o único motor.)
 
 O [modelo de processos do Tauri](https://v2.tauri.app/concept/process-model/) reforça a separação entre WebView e processamento nativo. Mudanças futuras de IPC devem considerar os [limites de confiança e capabilities](https://v2.tauri.app/security/capabilities/), concedendo somente as operações necessárias.
 
@@ -79,7 +79,7 @@ Validação local desta revisão: 42 testes passaram; checagem de tipos, lint, b
 
 Tesseract roda dentro de um host pertencente à análise, inclusive durante sua inicialização. Inicialização, parâmetros e cada leitura têm prazo de 30 segundos. Um host que falha ou expira é marcado como indisponível pelo restante da análise; as páginas seguintes não repetem a espera num worker já terminado. O encerramento do host termina o worker dedicado que ele criou, conforme o [ciclo de vida de workers no HTML Standard](https://html.spec.whatwg.org/multipage/workers.html#the-worker's-lifetime). O modelo `eng` agora é servido do pacote local tanto no desktop quanto na versão web. O host só retorna texto e confiança, sem transportar as estruturas internas completas do Tesseract. A imagem é enviada em PNG/data URL, limitada pelo canvas de análise e pelo contrato de 24 milhões de caracteres; essa codificação tem custo e não há benchmark de ganho de velocidade.
 
-O sinal da sessão também cancela esperas de preparação da imagem e a renderização PDF.js. Resultados e callbacks após encerramento são ignorados, e novos downloads de uma sessão encerrada são rejeitados. O pedido manual de parar a análise continua sendo entre páginas. O processo Apple Vision continua pertencendo ao host Tauri; cancelar a espera de IPC no frontend não promete interromper imediatamente o Vision. O watchdog nativo de 8 segundos permanece responsável por chamadas presas.
+O sinal da sessão também cancela esperas de preparação da imagem e a renderização PDF.js. Resultados e callbacks após encerramento são ignorados, e novos downloads de uma sessão encerrada são rejeitados. O pedido manual de parar a análise continua sendo entre páginas.
 
 Validação desta etapa: testes de isolamento entre sessões, retenção de desfazer durante consumo ativo, coleta baseada em snapshot antigo, encerramento com worker ativo, destruição já iniciada, remontagem em StrictMode, contrato de mensagens, prazos e OCR com modelo empacotado. Na prévia foram importadas as três páginas de um PDF sintético. Um teste de navegador dedicado reconheceu EM BRANCO com confiança 92% pelo novo host OCR local. A seleção de arquivo da prévia falhou durante outra tentativa; o fluxo completo de análise do PDF nesse WebView continua pendente. O teste direto do host em Node também reconheceu o carimbo e verificou liberação e recuperação após erro.
 

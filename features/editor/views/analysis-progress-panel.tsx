@@ -58,53 +58,21 @@ export function AnalysisProgressPanel({ model }: Props) {
             </p>
             <details>
               <summary>
-                Motor utilizado:{' '}
-                {analysisProgress.ocrDiagnostics?.appleCalls
-                  ? 'Apple Vision'
-                  : analysisProgress.ocrDiagnostics?.tesseractCalls
-                    ? 'Tesseract'
-                    : 'nenhuma leitura OCR nova'}
-                {!!analysisProgress.ocrDiagnostics?.appleCalls &&
-                  !!analysisProgress.ocrDiagnostics?.tesseractCalls &&
-                  ' + Tesseract (fallback)'}
+                Leituras OCR:{' '}
+                {analysisProgress.ocrDiagnostics?.tesseractCalls
+                  ? `${analysisProgress.ocrDiagnostics.tesseractCalls}, incluindo tentativas de rotação`
+                  : 'nenhuma leitura nova'}
               </summary>
-              <p>
-                Leituras, incluindo tentativas de rotação: Apple{' '}
-                {analysisProgress.ocrDiagnostics?.appleCalls ?? 0} · Tesseract{' '}
-                {analysisProgress.ocrDiagnostics?.tesseractCalls ?? 0}.
-              </p>
-              <p>
-                Neural Engine solicitado em{' '}
-                {analysisProgress.ocrDiagnostics?.neuralRequests ?? 0} leituras.
-                Isso não mede o uso físico da NPU.
-              </p>
               {analysisProgress.timings && (
                 <p>
                   Renderização:{' '}
                   {(analysisProgress.timings.renderMs / 1000).toFixed(1)}s ·
-                  Preparação do motor:{' '}
+                  Preparação do OCR:{' '}
                   {(analysisProgress.timings.setupMs / 1000).toFixed(1)}s ·
                   Inspeção visual:{' '}
                   {(analysisProgress.timings.visualMs / 1000).toFixed(1)}s · OCR
                   e recortes:{' '}
                   {(analysisProgress.timings.ocrMs / 1000).toFixed(1)}s.
-                </p>
-              )}
-              {!!analysisProgress.ocrDiagnostics?.appleCalls && (
-                <p>
-                  Dentro do tempo de OCR: processamento nativo{' '}
-                  {(analysisProgress.ocrDiagnostics.appleMs / 1000).toFixed(1)}s
-                  · preparação e comunicação{' '}
-                  {(analysisProgress.ocrDiagnostics.transferMs / 1000).toFixed(
-                    1,
-                  )}
-                  s.
-                </p>
-              )}
-              {analysisProgress.ocrDiagnostics?.fallbackReason && (
-                <p>
-                  Motivo do fallback:{' '}
-                  {analysisProgress.ocrDiagnostics.fallbackReason}
                 </p>
               )}
             </details>

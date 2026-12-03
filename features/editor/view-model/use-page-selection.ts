@@ -6,6 +6,7 @@ import {
   formatPageSelection,
 } from '@/lib/pdf/selection';
 import type { PageItem } from '@/lib/pdf/types';
+import type { Notify } from './notice';
 
 export type PageSelectionProps = {
   pages: PageItem[];
@@ -13,7 +14,7 @@ export type PageSelectionProps = {
   setSelected: React.Dispatch<React.SetStateAction<Set<string>>>;
   candidates: PageItem[];
   shown: PageItem[];
-  setMessage: (msg: string) => void;
+  notify: Notify;
 };
 
 export function usePageSelection({
@@ -22,7 +23,7 @@ export function usePageSelection({
   setSelected,
   candidates,
   shown,
-  setMessage,
+  notify,
 }: PageSelectionProps) {
   const [range, setRange] = useState('');
   const [rangeError, setRangeError] = useState('');
@@ -33,7 +34,7 @@ export function usePageSelection({
     const nums = paritySelection(pages.length, parity);
     setSelected(new Set(nums.map((n) => pages[n - 1].id)));
     setRangeError('');
-    setMessage(
+    notify(
       `${nums.length} páginas ${parity === 'odd' ? 'ímpares' : 'pares'} selecionadas na ordem atual.`,
     );
   };
@@ -43,7 +44,7 @@ export function usePageSelection({
       const positions = parsePageSelection(range, pages.length);
       setSelected(new Set(positions.map((n) => pages[n - 1].id)));
       setRangeError('');
-      setMessage(
+      notify(
         `${positions.length} páginas selecionadas: ${formatPageSelection(positions)}.`,
       );
     } catch (e) {
@@ -73,11 +74,11 @@ export function usePageSelection({
     const matches = pages.filter((p) => p.text.toLowerCase().includes(query));
     if (matches.length) {
       setSelected(new Set(matches.map((p) => p.id)));
-      setMessage(
+      notify(
         `${matches.length} páginas encontradas contendo “${term.trim()}”.`,
       );
     } else {
-      setMessage(`Nenhuma página contém o texto “${term.trim()}”.`);
+      notify(`Nenhuma página contém o texto “${term.trim()}”.`);
     }
   };
 

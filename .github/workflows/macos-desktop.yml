@@ -18,7 +18,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install frontend dependencies
         run: npm ci
-      - name: Prepare native OCR and build desktop bundle
+      - name: Build desktop frontend
         run: npm run desktop:prepare
       - name: Build macOS app bundle
         run: npm run desktop:build

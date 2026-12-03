@@ -174,7 +174,13 @@ scope.onmessage = async (e) => {
     retained = undefined;
     scope.postMessage({
       type: 'error',
-      error: e instanceof Error ? e.message : 'Falha na exportação',
+      // Keep the DOMException name (e.g. NotFoundError) so the caller can recover.
+      error:
+        e instanceof Error
+          ? e.name && e.name !== 'Error'
+            ? `${e.name}: ${e.message}`
+            : e.message
+          : 'Falha na exportação',
     });
   }
 };

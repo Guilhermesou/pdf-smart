@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { usePagePreview } from '@/hooks/use-page-preview';
 import { useDocumentBridge } from './use-document-bridge';
 import { useDocumentModel } from './use-document-model';
@@ -15,7 +15,8 @@ import {
   orderFilesForMerge,
   moveItem,
 } from '../model/document';
-import { paintBeforeWork } from '@/lib/pdf/runtime';
+import { paintBeforeWork, describeError } from '@/lib/pdf/runtime';
+import type { Notice, NoticeTone } from './notice';
 import { isImageFile, convertImageToPdf } from '@/lib/pdf/image-import';
 import type { EditorServices } from '../model/editor-services';
 import type { PageItem } from '@/lib/pdf/types';
@@ -40,6 +41,7 @@ export function useEditorViewModel(services: EditorServices) {
 
   const {
     operation,
+    action,
     busy,
     setBusy,
     locked,
@@ -50,7 +52,13 @@ export function useEditorViewModel(services: EditorServices) {
     resetCancel,
   } = useEditorOperation();
 
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeId = useRef(0);
+  const notify = useCallback(
+    (text: string, tone: NoticeTone = 'info') =>
+      setNotice({ id: ++noticeId.current, text, tone }),
+    [],
+  );
   const [clearOpen, setClearOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [name, setName] = useState('documento');
@@ -65,7 +73,11 @@ export function useEditorViewModel(services: EditorServices) {
     previewBusy,
     inspect,
     closePreview,
-  } = usePagePreview(setMessage, services.renderPage, services.signal);
+  } = usePagePreview(
+    (text) => notify(text, 'error'),
+    services.renderPage,
+    services.signal,
+  );
 
   const input = useRef<HTMLInputElement>(null);
   const drag = useRef<string | null>(null);
@@ -92,7 +104,7 @@ export function useEditorViewModel(services: EditorServices) {
     beginOperation,
     finishOperation,
     setBusy,
-    setMessage,
+    notify,
   });
 
   const { setAnalysisProgress } = analysis;
@@ -103,7 +115,7 @@ export function useEditorViewModel(services: EditorServices) {
     setSelected,
     candidates,
     shown: pages, // updated dynamically below
-    setMessage,
+    notify,
   });
 
   const { filter, setFilter, setRange, setRangeError } = selection;
@@ -122,7 +134,7 @@ export function useEditorViewModel(services: EditorServices) {
     beginOperation,
     finishOperation,
     setBusy,
-    setMessage,
+    notify,
     setAnalysisProgress,
   });
 
@@ -199,7 +211,6 @@ export function useEditorViewModel(services: EditorServices) {
     if (!ordered.length || locked.current) return;
     if (!beginOperation('import', 'Abrindo documentos…')) return;
     setAnalysisProgress(null);
-    setMessage('');
     const added: PageItem[] = [];
     setFilter(false);
     const errors: string[] = [];
@@ -226,9 +237,7 @@ export function useEditorViewModel(services: EditorServices) {
             })),
           );
         } catch (e) {
-          errors.push(
-            e instanceof Error ? e.message : 'Falha ao abrir arquivo.',
-          );
+          errors.push(describeError(e, `Não foi possível abrir ${file.name}.`));
         }
       }
       setPages([...pages, ...added]);
@@ -237,10 +246,9 @@ export function useEditorViewModel(services: EditorServices) {
         documentModel.commit([...pages, ...added], pages);
         setFilter(false);
       }
-      setMessage(
-        errors.join(' ') ||
-          (added.length ? `${added.length} páginas adicionadas.` : ''),
-      );
+      if (errors.length) notify(errors.join(' '), 'error');
+      if (added.length)
+        notify(`${added.length} páginas adicionadas.`, 'success');
     } finally {
       finishOperation();
       if (input.current) input.current.value = '';
@@ -279,7 +287,7 @@ export function useEditorViewModel(services: EditorServices) {
     resetCancel();
     drag.current = null;
     if (input.current) input.current.value = '';
-    setMessage('Documento limpo. Abra outro PDF para continuar.');
+    notify('Documento limpo. Abra outro PDF para continuar.');
   }
 
   function remove() {
@@ -290,7 +298,7 @@ export function useEditorViewModel(services: EditorServices) {
       !remaining.some((p) => p.verdict && p.verdict.kind !== 'content')
     )
       setFilter(false);
-    setMessage(`${selected.size} páginas removidas. Você pode desfazer.`);
+    notify(`${selected.size} páginas removidas. Você pode desfazer.`);
     setSelected(new Set());
   }
 
@@ -336,7 +344,7 @@ export function useEditorViewModel(services: EditorServices) {
     if (reviewIndex < reviewPages.length - 1) navigatePreview(1);
     else {
       closePreview();
-      setMessage(
+      notify(
         'Revisão concluída. Confira a seleção e use Excluir para remover as páginas marcadas.',
       );
     }
@@ -371,11 +379,12 @@ export function useEditorViewModel(services: EditorServices) {
     history,
     future,
     operation,
+    action,
     busy,
     analysisProgress: analysis.analysisProgress,
     setAnalysisProgress: analysis.setAnalysisProgress,
-    message,
-    setMessage,
+    notice,
+    notify,
     ocr: analysis.ocr,
     setOcr: analysis.setOcr,
     sensitive: analysis.sensitive,
@@ -384,8 +393,6 @@ export function useEditorViewModel(services: EditorServices) {
     setIgnoreBorders: analysis.setIgnoreBorders,
     scanMode: analysis.scanMode,
     setScanMode: analysis.setScanMode,
-    ocrEngine: analysis.ocrEngine,
-    setOcrEngine: analysis.setOcrEngine,
     bypassCache: analysis.bypassCache,
     setBypassCache: analysis.setBypassCache,
     settingsOpen: analysis.settingsOpen,

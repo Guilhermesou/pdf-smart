@@ -1,14 +1,25 @@
-import { isTauri, invoke } from '@tauri-apps/api/core';
-import {
-  nativeOcrEngine,
-  type NativeResult,
-  emptyOcrDiagnostics,
-  type OcrEngine,
-} from './native-ocr';
 import { requestWorker } from './worker-client';
-import { withAbort } from './runtime';
 import type { OcrAssets } from './worker-protocol';
 export type { OcrAssets } from './worker-protocol';
+
+export type OcrDiagnostics = {
+  tesseractCalls: number;
+  tesseractMs: number;
+};
+export const emptyOcrDiagnostics = (): OcrDiagnostics => ({
+  tesseractCalls: 0,
+  tesseractMs: 0,
+});
+export type OcrEngine = {
+  diagnostics?: () => OcrDiagnostics;
+  recognize: (
+    canvas: HTMLCanvasElement,
+  ) => Promise<{ data: { text: string; confidence: number } }>;
+  setParameters: (parameters: {
+    tessedit_pageseg_mode: import('tesseract.js').PSM;
+  }) => Promise<unknown>;
+  terminate: () => Promise<unknown>;
+};
 
 async function createWebOcrWorker(
   onProgress: (stage: string, percent: number) => void,
@@ -77,30 +88,10 @@ async function createWebOcrWorker(
   }
 }
 
-export async function createOcrWorker(
+/** Local Tesseract/WASM OCR, the same engine on desktop and web. */
+export function createOcrWorker(
   onProgress: (stage: string, percent: number) => void,
-  preference: 'auto' | 'tesseract' = 'auto',
   signal = new AbortController().signal,
 ): Promise<OcrEngine> {
-  const fallback = () => createWebOcrWorker(onProgress, signal);
-  if (preference === 'auto' && isTauri()) {
-    try {
-      return await nativeOcrEngine(
-        (command, args) =>
-          withAbort(invoke<NativeResult>(command, args), signal),
-        onProgress,
-        fallback,
-      );
-    } catch (error) {
-      const web = await fallback();
-      const diagnostics = web.diagnostics;
-      web.diagnostics = () => ({
-        ...(diagnostics?.() ?? emptyOcrDiagnostics()),
-        fallbackReason: String(error),
-      });
-      onProgress('OCR nativo indisponível · preparando alternativa', 0);
-      return web;
-    }
-  }
-  return fallback();
+  return createWebOcrWorker(onProgress, signal);
 }

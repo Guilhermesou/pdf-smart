@@ -373,11 +373,6 @@ body {
 }
 
 /* Status Notifications */
-.dark .status {
-  background: #16221a;
-  border-color: #243a2c;
-  color: #87cca1;
-}
 
 /* Empty State / No Results */
 .dark .no-results {
@@ -861,6 +856,10 @@ footer span {
   border: 1px solid var(--border);
   border-top: 0;
   border-radius: 0 0 12px 12px;
+  /* Page actions stay reachable while scrolling through thumbnails. */
+  position: sticky;
+  top: 0;
+  z-index: 20;
 }
 .check-label {
   display: flex;
@@ -1153,28 +1152,6 @@ footer span {
   border-left: 1px solid #ffffff40;
   font-size: 12px;
 }
-.status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: white;
-  border: 1px solid #d7e4da;
-  border-radius: 8px;
-  margin-top: 18px;
-  padding: 14px;
-  font-size: 13px;
-  color: #486953;
-}
-.status > svg {
-  flex-shrink: 0;
-}
-.status > span {
-  flex: 1;
-}
-.status > button {
-  background: none;
-  border: 0;
-}
 .spin {
   animation: spin 1s linear infinite;
 }
@@ -1291,7 +1268,6 @@ footer,
 .secondary,
 .check-label,
 .text-button,
-.status,
 .tool-actions button {
   font-size: 14px;
 }
@@ -1662,12 +1638,8 @@ footer,
   color: #4d5e99;
 }
 .virtual-viewport {
-  height: min(70vh, 760px);
-  min-height: 360px;
-  overflow: auto;
-  contain: layout paint;
+  /* Follows the page scroll: a single scrollbar for the whole editor. */
   overflow-anchor: none;
-  padding-right: 8px;
 }
 .virtual-grid {
   min-height: 0 !important;
@@ -1756,9 +1728,6 @@ footer,
   .live-detail {
     min-width: 170px;
   }
-  .virtual-viewport {
-    height: 65vh;
-  }
   .grid-navigation > span {
     max-width: 55%;
   }
@@ -1844,4 +1813,43 @@ footer,
 .review-controls > span {
   font-size: 12px;
   color: var(--muted-foreground);
+}
+
+/* Progress shown where the action was triggered. */
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.busy-detail {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+p.busy-detail {
+  white-space: normal;
+  margin: 4px 0 0;
+}
+button[data-loading]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+button[data-loading] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 650px) {
+  .heading-actions {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .busy-detail {
+    max-width: 70vw;
+  }
 }

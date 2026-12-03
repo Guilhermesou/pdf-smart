@@ -1,8 +1,17 @@
 'use client';
 import { useState } from 'react';
-import { paintBeforeWork, exportMessage } from '@/lib/pdf/runtime';
+import {
+  paintBeforeWork,
+  exportMessage,
+  describeError,
+} from '@/lib/pdf/runtime';
 import type { PageItem } from '@/lib/pdf/types';
-import type { EditorServices } from '../model/editor-services';
+import type { EditorServices, SaveOutcome } from '../model/editor-services';
+import type { Notify } from './notice';
+import type { EditorAction } from './use-editor-operation';
+
+const savedTo = (outcome: SaveOutcome) =>
+  outcome.status === 'saved' && outcome.path ? ` Salvo em: ${outcome.path}` : '';
 
 export type DocumentExportProps = {
   pages: PageItem[];
@@ -14,10 +23,14 @@ export type DocumentExportProps = {
   saveBytes: EditorServices['saveBytes'];
   locked: React.RefObject<boolean>;
   cancel: React.RefObject<boolean>;
-  beginOperation: (kind: 'export' | 'compress', message: string) => boolean;
+  beginOperation: (
+    kind: 'export' | 'compress',
+    message: string,
+    source?: EditorAction,
+  ) => boolean;
   finishOperation: () => void;
   setBusy: (msg: string) => void;
-  setMessage: (msg: string) => void;
+  notify: Notify;
   setAnalysisProgress: (val: null) => void;
 };
 
@@ -34,7 +47,7 @@ export function useDocumentExport({
   beginOperation,
   finishOperation,
   setBusy,
-  setMessage,
+  notify,
   setAnalysisProgress,
 }: DocumentExportProps) {
   const [toolDialog, setToolDialog] = useState<'split' | 'compress' | null>(null);
@@ -51,7 +64,14 @@ export function useDocumentExport({
 
   async function splitPdf(rest: boolean) {
     if (locked.current) return;
-    if (!beginOperation('export', 'Separando páginas…')) return;
+    if (
+      !beginOperation(
+        'export',
+        'Separando páginas…',
+        rest ? 'split-rest' : 'split-selected',
+      )
+    )
+      return;
     setAnalysisProgress(null);
     try {
       await paintBeforeWork();
@@ -66,13 +86,14 @@ export function useDocumentExport({
         bytes,
         `${name}-${rest ? 'restantes' : 'selecionadas'}.pdf`,
       );
-      setMessage(
-        typeof saved === 'string'
-          ? `Páginas salvas em: ${saved}.`
-          : `${subset.length} páginas exportadas em arquivo separado.`,
-      );
+      if (saved.status === 'cancelled') notify('Salvamento cancelado.');
+      else
+        notify(
+          `${subset.length} páginas exportadas em arquivo separado.${savedTo(saved)}`,
+          'success',
+        );
     } catch (e) {
-      setMessage(String(e));
+      notify(describeError(e, 'Não foi possível dividir o PDF.'), 'error');
     } finally {
       finishOperation();
     }
@@ -81,31 +102,37 @@ export function useDocumentExport({
   async function splitPdfEvery() {
     const every = Number(splitEvery);
     if (!Number.isSafeInteger(every) || every < 1) {
-      setMessage('Informe uma quantidade de páginas válida para cada parte.');
+      notify('Informe uma quantidade de páginas válida para cada parte.', 'error');
       return;
     }
     if (locked.current) return;
-    if (!beginOperation('export', 'Separando páginas…')) return;
+    if (!beginOperation('export', 'Separando páginas…', 'split-every')) return;
     setAnalysisProgress(null);
     try {
       await paintBeforeWork();
+      let skipped = 0;
       const partCount = Math.ceil(pages.length / every);
       await exportPdfParts(
         pages,
         every,
-        (bytes, part) =>
-          void saveBytes(
+        async (bytes, part) => {
+          setBusy(`Salvando parte ${part}/${partCount}…`);
+          const saved = await saveBytes(
             bytes,
             `${name}-parte-${String(part).padStart(3, '0')}.pdf`,
-          ),
+          );
+          if (saved.status === 'cancelled') skipped++;
+        },
         (progress, part) =>
           setBusy(`Parte ${part}/${partCount} · ${exportMessage(progress)}`),
       );
-      setMessage(
-        `${pages.length} páginas divididas em ${partCount} ${partCount === 1 ? 'arquivo' : 'arquivos'}.`,
+      notify(
+        `${pages.length} páginas divididas em ${partCount} ${partCount === 1 ? 'arquivo' : 'arquivos'}.` +
+          (skipped ? ` ${skipped} não foram salvos (cancelado).` : ''),
+        skipped === partCount ? 'info' : 'success',
       );
     } catch (e) {
-      setMessage(String(e));
+      notify(describeError(e, 'Não foi possível dividir o PDF.'), 'error');
     } finally {
       finishOperation();
     }
@@ -124,13 +151,16 @@ export function useDocumentExport({
     });
 
     if (!blankIndices.size) {
-      setMessage(
+      notify(
         'Nenhuma folha em branco detectada. Execute a detecção antes de dividir.',
       );
       return;
     }
 
-    if (!beginOperation('export', 'Separando por páginas em branco…')) return;
+    if (
+      !beginOperation('export', 'Separando por páginas em branco…', 'split-blank')
+    )
+      return;
     setAnalysisProgress(null);
 
     try {
@@ -161,7 +191,9 @@ export function useDocumentExport({
       for (let i = 0; i < parts.length; i++) {
         const partNum = i + 1;
         setBusy(`Exportando documento ${partNum}/${parts.length}…`);
-        const bytes = await exportPdf(parts[i]);
+        const bytes = await exportPdf(parts[i], (p) =>
+          setBusy(`Documento ${partNum}/${parts.length} · ${exportMessage(p)}`),
+        );
         setBusy(`Salvando documento ${partNum}/${parts.length}…`);
         await saveBytes(
           bytes,
@@ -169,12 +201,13 @@ export function useDocumentExport({
         );
       }
 
-      setMessage(
+      notify(
         `${pages.length} páginas divididas em ${parts.length} documentos (removidas ${blankIndices.size} folhas em branco).`,
+        'success',
       );
       setToolDialog(null);
     } catch (e) {
-      setMessage(String(e));
+      notify(describeError(e, 'Não foi possível separar o PDF.'), 'error');
     } finally {
       finishOperation();
     }
@@ -191,18 +224,24 @@ export function useDocumentExport({
       if (cancel.current) throw new Error('Compressão cancelada.');
       const smaller = bytes.length < baseline.length;
       setBusy('Salvando PDF…');
-      await saveBytes(
+      const saved = await saveBytes(
         smaller ? bytes : baseline,
         `${name}-${smaller ? 'comprimido' : 'otimizado'}.pdf`,
       );
-      setMessage(
-        smaller
+      if (saved.status === 'cancelled') {
+        notify('Salvamento cancelado.');
+        return;
+      }
+      notify(
+        (smaller
           ? `PDF reduzido em ${Math.round((1 - bytes.length / baseline.length) * 100)}% (${(baseline.length / 1048576).toFixed(1)} → ${(bytes.length / 1048576).toFixed(1)} MB).`
-          : 'A compressão não reduziu o tamanho. Foi exportada a versão que preserva o conteúdo.',
+          : 'A compressão não reduziu o tamanho. Foi exportada a versão que preserva o conteúdo.') +
+          savedTo(saved),
+        'success',
       );
       setToolDialog(null);
     } catch (e) {
-      setMessage(String(e));
+      notify(describeError(e, 'Não foi possível comprimir o PDF.'), 'error');
     } finally {
       finishOperation();
     }
@@ -240,13 +279,14 @@ export function useDocumentExport({
       );
       setBusy('Salvando PDF…');
       const saved = await saveBytes(bytes, `${name}-editado.pdf`);
-      setMessage(
-        typeof saved === 'string'
-          ? `PDF salvo em: ${saved}. O arquivo original permanece intacto.`
-          : 'PDF exportado. O arquivo original permanece intacto.',
-      );
+      if (saved.status === 'cancelled') notify('Exportação cancelada.');
+      else
+        notify(
+          `PDF exportado com ${pages.length} páginas.${savedTo(saved)}`,
+          'success',
+        );
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Falha na exportação.');
+      notify(describeError(e, 'Não foi possível exportar o PDF.'), 'error');
     } finally {
       finishOperation();
     }

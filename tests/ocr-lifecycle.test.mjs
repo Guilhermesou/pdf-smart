@@ -30,7 +30,7 @@ test('closing a session during Tesseract initialization rejects and terminates i
   const hosts = mockHost(),
     controller = new AbortController();
   try {
-    const pending = createOcrWorker(() => {}, 'tesseract', controller.signal);
+    const pending = createOcrWorker(() => {}, controller.signal);
     const rejected = assert.rejects(pending, /encerrada/);
     assert.equal(hosts[0].messages[0].type, 'ocr-start');
     assert.equal(
@@ -50,7 +50,7 @@ test('stalled Tesseract initialization has a deadline even if progress keeps arr
   const hosts = mockHost();
   t.mock.timers.enable({ apis: ['setTimeout'] });
   try {
-    const pending = createOcrWorker(() => {}, 'tesseract');
+    const pending = createOcrWorker(() => {});
     const rejected = assert.rejects(pending, /prazo/);
     for (let i = 0; i < 3; i++) {
       hosts[0].onmessage({
@@ -69,7 +69,7 @@ test('session close during recognition rejects promptly and ignores late OCR out
   const hosts = mockHost(),
     controller = new AbortController();
   try {
-    const creating = createOcrWorker(() => {}, 'tesseract', controller.signal);
+    const creating = createOcrWorker(() => {}, controller.signal);
     const host = hosts[0];
     host.onmessage({ data: { type: 'ready', ready: true } });
     const engine = await creating;
@@ -94,7 +94,7 @@ test('session close during recognition rejects promptly and ignores late OCR out
 test('a failed OCR host is not reused for another page or parameters', async () => {
   const hosts = mockHost();
   try {
-    const creating = createOcrWorker(() => {}, 'tesseract');
+    const creating = createOcrWorker(() => {});
     const host = hosts[0];
     host.onmessage({ data: { type: 'ready', ready: true } });
     const engine = await creating;

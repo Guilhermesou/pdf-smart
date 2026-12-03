@@ -23,7 +23,6 @@ import {
   Check,
   FilePlus2,
   X,
-  LoaderCircle,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -46,6 +45,8 @@ import { AnalysisSettings } from './analysis-settings';
 import { ExportDialog } from './export-dialog';
 import { MergeOrderDialog } from './merge-order-dialog';
 import { PagePreviewDialog } from './page-preview-dialog';
+import { BusyButton } from './busy-button';
+import { NoticeToasts } from './notice-toasts';
 import type { PageItem } from '@/lib/pdf/types';
 
 function PageCardThumbnail({
@@ -123,9 +124,9 @@ export function EditorView({ model }: { model: EditorViewModel }) {
     history,
     future,
     operation,
+    action,
     busy,
-    message,
-    setMessage,
+    notice,
     setSettingsOpen,
     clearOpen,
     setClearOpen,
@@ -147,7 +148,6 @@ export function EditorView({ model }: { model: EditorViewModel }) {
     inspect,
     input,
     drag,
-    requestCancel,
     pageIndices,
     candidates,
     shown,
@@ -168,6 +168,8 @@ export function EditorView({ model }: { model: EditorViewModel }) {
     download,
     renderThumbnail,
   } = model;
+  const importing = operation === 'import';
+  const analyzing = operation === 'analysis';
 
   const onThumbnailLoaded = useCallback(
     (id: string, thumb: string, ink: number, interiorInk?: number) => {
@@ -237,10 +239,23 @@ export function EditorView({ model }: { model: EditorViewModel }) {
       {pages.length > 0 && (
         <div className="workspace-heading">
           <h1>Organizar páginas</h1>
-          <button className="primary" disabled={!!busy} onClick={download}>
-            <Download size={17} /> Exportar PDF{' '}
-            <span className="button-count">{pages.length}</span>
-          </button>
+          <div className="heading-actions">
+            {busy && !analyzing && (
+              <span className="busy-detail" role="status" aria-live="polite">
+                {busy}
+              </span>
+            )}
+            <BusyButton
+              className="primary"
+              disabled={!!busy}
+              loading={action === 'export'}
+              loadingLabel="Exportando…"
+              onClick={download}
+            >
+              <Download size={17} /> Exportar PDF{' '}
+              <span className="button-count">{pages.length}</span>
+            </BusyButton>
+          </div>
         </div>
       )}
       <input
@@ -255,9 +270,14 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         <span className="tool-current">
           <FileStack size={18} /> Organizar
         </span>
-        <button disabled={!!busy} onClick={() => input.current?.click()}>
+        <BusyButton
+          disabled={!!busy}
+          loading={importing}
+          loadingLabel="Abrindo…"
+          onClick={() => input.current?.click()}
+        >
           <Combine size={18} /> Juntar PDFs
-        </button>
+        </BusyButton>
         <button
           disabled={!pages.length || !!busy}
           onClick={() => setToolDialog('split')}
@@ -284,9 +304,14 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         >
           <X size={18} /> Limpar documento
         </button>
-        <button disabled={!pages.length || !!busy} onClick={runAnalysis}>
+        <BusyButton
+          disabled={!pages.length || !!busy}
+          loading={analyzing}
+          loadingLabel="Analisando…"
+          onClick={runAnalysis}
+        >
           <ScanLine size={18} /> Detectar folhas em branco
-        </button>
+        </BusyButton>
         <button onClick={() => setSettingsOpen(true)}>
           <Settings2 size={18} /> Configurações
         </button>
@@ -340,15 +365,17 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                 Arraste PDFs ou imagens (PNG, JPG, WEBP) para organizar e
                 juntar.
               </p>
-              <button
+              <BusyButton
                 className="primary"
                 disabled={!!busy}
+                loading={importing}
+                loadingLabel="Abrindo arquivos…"
                 onClick={() => input.current?.click()}
               >
                 <Upload size={17} /> Abrir arquivos PDF ou imagens
-              </button>
-              <small>
-                Processamento local · Sem cadastro · Sem enviar seus PDFs
+              </BusyButton>
+              <small role="status" aria-live="polite">
+                {busy || 'Processamento local · Sem cadastro · Sem enviar seus PDFs'}
               </small>
               <button
                 className="text-button blank-start"
@@ -372,13 +399,15 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                     </small>
                   </span>
                 </div>
-                <button
+                <BusyButton
                   className="secondary"
                   disabled={!!busy}
+                  loading={importing}
+                  loadingLabel="Abrindo…"
                   onClick={() => input.current?.click()}
                 >
                   <Plus size={16} /> Adicionar PDF
-                </button>
+                </BusyButton>
               </div>
               <div className="toolbar">
                 <label className="check-label">
@@ -592,13 +621,15 @@ export function EditorView({ model }: { model: EditorViewModel }) {
                         : 'As sugestões estão marcadas nas miniaturas. Revise antes de excluir.'}
                   </p>
                 </div>
-                <button
+                <BusyButton
                   className="secondary"
                   disabled={!!busy}
+                  loading={analyzing}
+                  loadingLabel="Analisando…"
                   onClick={runAnalysis}
                 >
                   {analyzedCount ? 'Analisar novamente' : 'Analisar páginas'}
-                </button>
+                </BusyButton>
               </div>
               <div className="grid-caption">
                 <div
@@ -730,29 +761,6 @@ export function EditorView({ model }: { model: EditorViewModel }) {
               </div>
             </>
           )}
-          {(busy || message) && (
-            <div className={`status ${busy ? 'working' : ''}`} role="status">
-              {busy ? (
-                <LoaderCircle size={16} className="spin" />
-              ) : (
-                <Check size={16} />
-              )}
-              <span>{busy || message}</span>
-              {operation === 'analysis' && (
-                <button className="text-button" onClick={requestCancel}>
-                  Parar
-                </button>
-              )}
-              {!busy && (
-                <button
-                  aria-label="Fechar aviso"
-                  onClick={() => setMessage('')}
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-          )}
         </section>
         <Dialog open={clearOpen} onOpenChange={setClearOpen}>
           <DialogContent>
@@ -784,6 +792,7 @@ export function EditorView({ model }: { model: EditorViewModel }) {
         FEITO PARA DOCUMENTOS REAIS.<span>Organizar. Revisar. Resolver.</span>
       </footer>
       <PagePreviewDialog model={model} />
+      <NoticeToasts notice={notice} />
     </main>
   );
 }

@@ -8,6 +8,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { ScanLine } from 'lucide-react';
+import { BusyButton } from './busy-button';
 import type { EditorViewModel } from '../view-model/use-editor-view-model';
 type Props = {
   model: Pick<
@@ -15,6 +16,7 @@ type Props = {
     | 'pages'
     | 'selected'
     | 'operation'
+    | 'action'
     | 'busy'
     | 'toolDialog'
     | 'setToolDialog'
@@ -34,6 +36,7 @@ export function ExportDialog({ model }: Props) {
     pages,
     selected,
     operation,
+    action,
     busy,
     toolDialog,
     setToolDialog,
@@ -79,20 +82,24 @@ export function ExportDialog({ model }: Props) {
                 {selected.size} páginas selecionadas ·{' '}
                 {pages.length - selected.size} restantes
               </p>
-              <button
+              <BusyButton
                 className="primary"
                 disabled={!!busy || !selected.size}
+                loading={action === 'split-selected'}
+                loadingLabel="Gerando selecionadas…"
                 onClick={() => void splitPdf(false)}
               >
                 Baixar selecionadas
-              </button>
-              <button
+              </BusyButton>
+              <BusyButton
                 className="secondary"
                 disabled={!!busy || pages.length === selected.size}
+                loading={action === 'split-rest'}
+                loadingLabel="Gerando restantes…"
                 onClick={() => void splitPdf(true)}
               >
                 Baixar restantes
-              </button>
+              </BusyButton>
               <div className="split-every">
                 <label htmlFor="split-every-pages">
                   Dividir a cada
@@ -112,24 +119,28 @@ export function ExportDialog({ model }: Props) {
                   />
                   páginas
                 </label>
-                <button
+                <BusyButton
                   className="secondary"
                   disabled={!!busy || !pages.length || !splitEvery}
+                  loading={action === 'split-every'}
+                  loadingLabel="Gerando…"
                   onClick={() => void splitPdfEvery()}
                 >
                   Baixar partes
-                </button>
+                </BusyButton>
               </div>
               <div className="split-every">
-                <button
+                <BusyButton
                   className="secondary"
                   style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7 }}
                   disabled={!!busy || !pages.length}
+                  loading={action === 'split-blank'}
+                  loadingLabel="Separando documentos…"
                   onClick={() => void splitByBlankSeparators()}
                   title="Detecta e separa blocos de documentos divididos por páginas em branco"
                 >
                   <ScanLine size={16} /> Separar por folhas em branco ({detectedBlanksCount})
-                </button>
+                </BusyButton>
               </div>
               <p className="tool-hint">
                 Use os botões de pares/ímpares ou informe um intervalo no editor
@@ -152,16 +163,22 @@ export function ExportDialog({ model }: Props) {
                 />{' '}
                 Aceito gerar uma cópia em imagens com menor qualidade.
               </label>
-              <button
+              <BusyButton
                 className="primary"
                 disabled={!!busy || !rasterAccepted}
+                loading={action === 'compress'}
+                loadingLabel="Comprimindo…"
                 onClick={() => void compressPdf()}
               >
                 Comprimir e baixar
-              </button>
+              </BusyButton>
             </>
           )}
-          {busy && <p role="status">{busy}</p>}
+          {busy && (
+            <p role="status" aria-live="polite" className="busy-detail">
+              {busy}
+            </p>
+          )}
           {operation === 'compress' && (
             <button className="secondary" onClick={requestCancel}>
               Cancelar após a página atual

@@ -16,6 +16,8 @@ export type Source = {
   file: File;
   doc: PDFDocumentProxy;
   destroy: () => Promise<void>;
+  /** The disk file can no longer be read; export copies bytes from `doc` instead. */
+  unreadable?: boolean;
 };
 export type AnalysisProgress = {
   current: number;
@@ -32,7 +34,7 @@ export type AnalysisProgress = {
     ocrMs: number;
     visualMs: number;
   };
-  ocrDiagnostics?: import('./native-ocr').OcrDiagnostics;
+  ocrDiagnostics?: import('./ocr').OcrDiagnostics;
 };
 
 export type AnalysisOptions = {
@@ -40,6 +42,5 @@ export type AnalysisOptions = {
   tolerance: number;
   ignoreBorders?: boolean;
   scanMode?: boolean;
-  ocrEngine?: 'auto' | 'tesseract';
   bypassCache?: boolean;
 };

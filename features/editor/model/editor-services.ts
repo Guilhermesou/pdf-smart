@@ -5,6 +5,9 @@ import type {
 } from '../../../lib/pdf/types';
 import type { ExportProgress } from '../../../lib/pdf/runtime';
 
+/** Where a save ended up; `cancelled` when the user dismissed the save dialog. */
+export type SaveOutcome = { status: 'saved'; path?: string } | { status: 'cancelled' };
+
 /** Application ports. Implementations own PDF libraries, workers and file output. */
 export interface EditorServices {
   readonly signal: AbortSignal;
@@ -36,7 +39,7 @@ export interface EditorServices {
     this: void,
     pages: PageItem[],
     every: number,
-    onPart: (bytes: Uint8Array, part: number) => void,
+    onPart: (bytes: Uint8Array, part: number) => void | Promise<unknown>,
     progress?: (progress: ExportProgress, part: number) => void,
   ): Promise<void>;
   compressPages(
@@ -60,5 +63,5 @@ export interface EditorServices {
     history: PageItem[][],
   ): void;
   disposeResources(this: void): Promise<void>;
-  saveBytes(this: void, bytes: Uint8Array, filename: string): void | Promise<unknown>;
+  saveBytes(this: void, bytes: Uint8Array, filename: string): Promise<SaveOutcome>;
 }

@@ -153,3 +153,33 @@ export function pruneResources(
       urls.delete(url);
     }
 }
+
+const UNREADABLE_FILE =
+  /NotFoundError|NotReadableError|object can ?not be found|object not found|could not be (found|read)/i;
+/** The File behind a source was moved, rewritten or lost its permission after opening. */
+export function isUnreadableFileError(error: unknown) {
+  const text =
+    error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  return UNREADABLE_FILE.test(text);
+}
+
+/** Turn engine, WebKit and IPC errors into a sentence a user can act on. */
+export function describeError(error: unknown, fallback: string): string {
+  const raw =
+    error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : typeof error === 'string'
+        ? error
+        : '';
+  if (!raw.trim()) return fallback;
+  if (UNREADABLE_FILE.test(raw))
+    return 'Não foi possível ler um dos arquivos de origem. Ele pode ter sido movido, renomeado ou alterado depois de aberto. Abra o arquivo novamente e repita a operação.';
+  if (/permission|not allowed/i.test(raw))
+    return 'Sem permissão para ler ou gravar o arquivo. Verifique a pasta escolhida e tente novamente.';
+  if (/excedeu|timed? ?out|timeout/i.test(raw))
+    return `${fallback} A operação demorou mais que o limite. Tente com menos páginas por vez.`;
+  if (/Operação encerrada|AbortError/i.test(raw)) return 'Operação cancelada.';
+  const message =
+    error instanceof Error ? error.message : String(error).replace(/^Error:\s*/, '');
+  return message || fallback;
+}
